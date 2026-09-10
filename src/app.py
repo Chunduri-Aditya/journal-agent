@@ -18,6 +18,8 @@ import requests
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request, session
 
+logger = logging.getLogger(__name__)
+
 # ── Config & env ──────────────────────────────────────────────────────────────
 load_dotenv()
 
@@ -45,7 +47,7 @@ try:
         get_verifier_prompt,
     )
 except ImportError as e:
-    logging.warning(f"Quality pipeline import failed: {e}. Some features unavailable.")
+    logger.warning(f"Quality pipeline import failed: {e}. Some features unavailable.")
     DRAFT_JSON_SCHEMA = None  # type: ignore[assignment]
     VERIFIER_JSON_SCHEMA = None  # type: ignore[assignment]
 
@@ -326,7 +328,7 @@ def latest_benchmark():
         with BENCHMARK_LATEST_JSON.open("r", encoding="utf-8") as handle:
             return jsonify({"ok": True, "benchmark": json.load(handle)})
     except (OSError, json.JSONDecodeError) as exc:
-        logging.warning("Could not read benchmark file: %s", exc)
+        logger.warning("Could not read benchmark file: %s", exc)
         return jsonify({"ok": False, "error": "Benchmark report could not be read."}), 500
 
 
@@ -385,7 +387,7 @@ def analyze_entry():
             use_llm=use_llm,
         )
         if not verdict.relevant:
-            logging.info(
+            logger.info(
                 "Relevance gate blocked entry category=%s source=%s",
                 verdict.category,
                 verdict.source,
@@ -451,7 +453,7 @@ def analyze_entry():
     except ValueError as e:
         err = str(e)
         if err.startswith("llm_auth_failed:"):
-            logging.error("LLM auth failure in /analyze: %s", err)
+            logger.error("LLM auth failure in /analyze: %s", err)
             return jsonify({
                 "error": (
                     "The cloud LLM API key was rejected. "
@@ -463,14 +465,14 @@ def analyze_entry():
             # is logged for debugging but never returned to the client --
             # it's implementation detail, not something a user needs, and
             # every other branch here already uses a generic message.
-            logging.error(f"Pipeline JSON parse failure: {err}")
+            logger.error(f"Pipeline JSON parse failure: {err}")
             return jsonify({"error": "That didn't come through. Your entry is still here, so feel free to try again."}), 500
-        logging.exception("ValueError in /analyze")
+        logger.exception("ValueError in /analyze")
         return jsonify({"error": "That didn't come through. Your entry is still here, so feel free to try again."}), 500
     except requests.exceptions.Timeout:
         return jsonify({"error": "That took longer than expected and timed out. Your entry is still here."}), 504
     except Exception:
-        logging.exception("Unexpected error in /analyze")
+        logger.exception("Unexpected error in /analyze")
         return jsonify({"error": "Something went wrong on our side, not yours. Your entry is still here."}), 500
 
 
@@ -488,7 +490,7 @@ def suggest_prompt():
         output = _provider.generate(prompt_model, query, timeout=TIMEOUT_LEGACY)
         return jsonify({"prompt": output})
     except Exception:
-        logging.exception("Prompt generation failed")
+        logger.exception("Prompt generation failed")
         return jsonify({"error": "Couldn't fetch a prompt just now. You can always start with whatever is on your mind."}), 500
 
 
@@ -531,7 +533,7 @@ def transcribe_audio():
             "language": result.get("language", "unknown"),
         })
     except Exception:
-        logging.exception("Transcription failed")
+        logger.exception("Transcription failed")
         return jsonify({"error": "Couldn't make out the recording. You can try again or type instead."}), 500
 
 
@@ -652,7 +654,7 @@ def _strip_harsh_items(analysis_json: dict[str, Any]) -> dict[str, Any]:
         items = analysis_json.get(field) or []
         kept = [i for i in items if not (isinstance(i, str) and _HARSH_OUTPUT_PATTERNS.search(i))]
         if len(kept) != len(items):
-            logging.warning(
+            logger.warning(
                 f"Dropped {len(items) - len(kept)} harsh item(s) from '{field}' before display"
             )
             analysis_json[field] = kept
@@ -674,7 +676,7 @@ def _strip_ungrounded_quotes(analysis_json: dict[str, Any], journal_entry: str) 
     grounded = [q for q in quotes if q in journal_entry]
     dropped = [q for q in quotes if q not in journal_entry]
     if dropped:
-        logging.warning(f"Dropped {len(dropped)} ungrounded quote(s) not present in the entry")
+        logger.warning(f"Dropped {len(dropped)} ungrounded quote(s) not present in the entry")
     analysis_json["quotes_from_user"] = grounded
     return analysis_json
 
@@ -711,7 +713,7 @@ def _run_quality_pipeline(
             validator_model=AnalysisOutput,
         )
     except Exception as e:
-        logging.error(f"Draft generation failed: {type(e).__name__}: {e}")
+        logger.error(f"Draft generation failed: {type(e).__name__}: {e}")
         msg = str(e).lower()
         if "401" in msg or "invalid api key" in msg or "unauthorized" in msg:
             raise ValueError(
@@ -732,12 +734,12 @@ def _run_quality_pipeline(
             json_schema=VERIFIER_JSON_SCHEMA,
             validator_model=VerifierVerdict,
         )
-        logging.debug(
+        logger.debug(
             f"Verification: groundedness={verdict.get('groundedness_score', 0)}, "
             f"rewrite={verdict.get('rewrite_required', False)}"
         )
     except Exception as e:
-        logging.warning(f"Verification failed: {type(e).__name__}. Using draft as-is.")
+        logger.warning(f"Verification failed: {type(e).__name__}. Using draft as-is.")
         verdict = {
             "groundedness_score": 0.5,
             "unsupported_claims": [],
@@ -753,7 +755,7 @@ def _run_quality_pipeline(
     # carries the real reason and the fallback model can fix it properly.
     harsh = _find_harsh_content(draft_json)
     if harsh:
-        logging.warning(f"Harsh tone detected in draft: {harsh}")
+        logger.warning(f"Harsh tone detected in draft: {harsh}")
         verdict["safety_flags"] = list(verdict.get("safety_flags", [])) + [
             "harsh or dismissive tone toward the user"
         ]
@@ -769,7 +771,7 @@ def _run_quality_pipeline(
     groundedness  = verdict.get("groundedness_score", 1.0)
 
     if needs_rewrite or groundedness < cfg.groundedness_threshold:
-        logging.info("Revision required. Calling fallback model.")
+        logger.info("Revision required. Calling fallback model.")
         try:
             revision_prompt = get_revision_prompt(
                 draft_json, verdict, journal_entry, retrieved_context, reference_context
@@ -782,15 +784,15 @@ def _run_quality_pipeline(
                 json_schema=DRAFT_JSON_SCHEMA,
                 validator_model=AnalysisOutput,
             )
-            logging.info("Revision completed.")
+            logger.info("Revision completed.")
             final_json = _strip_ungrounded_quotes(final_json, journal_entry)
             final_json = _strip_harsh_items(final_json)
             return _apply_reframe_gate(final_json, journal_entry, verdict)
         except Exception as e:
-            logging.error(f"Revision failed: {type(e).__name__}. Using original draft.")
+            logger.error(f"Revision failed: {type(e).__name__}. Using original draft.")
             return _apply_reframe_gate(_strip_harsh_items(draft_json), journal_entry, verdict)
 
-    logging.info("Draft passed verification.")
+    logger.info("Draft passed verification.")
     draft_json = _strip_harsh_items(draft_json)
     return _apply_reframe_gate(draft_json, journal_entry, verdict)
 
@@ -833,7 +835,7 @@ def _run_baseline(
             temperature=0.3,
         )
     except Exception as e:
-        logging.error(f"Baseline generation failed: {type(e).__name__}")
+        logger.error(f"Baseline generation failed: {type(e).__name__}")
         raise ValueError("json_parse_failed:stage=baseline_json")
 
 
@@ -1083,7 +1085,7 @@ def _store_in_rag(
         namespace=namespace,
     )
     if not ok:
-        logging.warning(f"RAG write failed for entry_id={entry_id}; not indexed for retrieval")
+        logger.warning(f"RAG write failed for entry_id={entry_id}; not indexed for retrieval")
     return ok
 
 

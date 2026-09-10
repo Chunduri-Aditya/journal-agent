@@ -7,6 +7,8 @@ from .base import VectorStore
 from .chunking import ChunkingConfig
 from .noop_store import NoOpStore
 
+logger = logging.getLogger(__name__)
+
 
 def get_vector_store(
     default_namespace: str | None = None,
@@ -31,31 +33,31 @@ def get_vector_store(
     ns = default_namespace or cfg.rag_namespace_fixed
 
     if not cfg.retrieval_enabled:
-        logging.info("Retrieval disabled (RETRIEVAL_ENABLED=false).")
+        logger.info("Retrieval disabled (RETRIEVAL_ENABLED=false).")
         return NoOpStore()
 
     backend = (cfg.vector_backend or "none").lower()
 
     if backend == "none":
-        logging.info("Vector backend disabled (VECTOR_BACKEND=none).")
+        logger.info("Vector backend disabled (VECTOR_BACKEND=none).")
         return NoOpStore()
 
     if backend == "chroma":
         try:
             from .chroma_store import ChromaStore
         except ImportError as e:
-            logging.error(f"Chroma selected but unavailable; using noop. {e}")
+            logger.error(f"Chroma selected but unavailable; using noop. {e}")
             return NoOpStore()
         try:
             from .embeddings import build_embedding_function
 
-            logging.info(f"Using Chroma vector backend (default namespace={ns}).")
+            logger.info(f"Using Chroma vector backend (default namespace={ns}).")
             return ChromaStore(
                 default_namespace=ns,
                 embedding_function=build_embedding_function(cfg),
             )
         except RuntimeError as e:
-            logging.error(f"Chroma init failed; using noop. {e}")
+            logger.error(f"Chroma init failed; using noop. {e}")
             return NoOpStore()
 
     if backend == "pgvector":
@@ -64,7 +66,7 @@ def get_vector_store(
             from .pgvector_store import PgVectorStore
         except ImportError as e:
             raise RuntimeError(f"pgvector backend unavailable: {e}") from e
-        logging.info(f"Using pgvector backend (default namespace={ns}).")
+        logger.info(f"Using pgvector backend (default namespace={ns}).")
         return PgVectorStore(
             database_url=cfg.database_url or None,
             embedder=build_embedder(cfg),
@@ -89,8 +91,8 @@ def get_vector_store(
             from .pinecone_store import PineconeStore
         except ImportError as e:
             raise RuntimeError(f"Pinecone backend unavailable: {e}") from e
-        logging.info(f"Using Pinecone vector backend (default namespace={ns}).")
+        logger.info(f"Using Pinecone vector backend (default namespace={ns}).")
         return PineconeStore(default_namespace=ns)
 
-    logging.warning(f"Unknown VECTOR_BACKEND={backend!r}; using noop.")
+    logger.warning(f"Unknown VECTOR_BACKEND={backend!r}; using noop.")
     return NoOpStore()

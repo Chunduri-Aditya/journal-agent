@@ -15,6 +15,7 @@ it is attached for your reference. Do NOT edit the plan file itself.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -139,10 +140,8 @@ def _durable_sessions_available(store) -> bool:
 def _load_session(session_id: str) -> dict[str, Any]:
     store = _store
     if _durable_sessions_available(store):
-        try:
+        with contextlib.suppress(Exception):
             store.purge_stale_sessions(_SESSION_TTL_SEC)  # type: ignore[attr-defined]
-        except Exception:
-            pass
         payload = store.load_session(session_id)  # type: ignore[attr-defined]
         # Drop expired pending writes (HITL TTL).
         pending = payload.get("pending_write") if isinstance(payload, dict) else None

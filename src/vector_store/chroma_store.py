@@ -8,6 +8,8 @@ from typing import Any
 from .base import RetrievalHit, VectorStore
 from .embeddings import EmbeddingBackendMismatch
 
+logger = logging.getLogger(__name__)
+
 _CHROMA_AVAILABLE = False
 try:
     import chromadb
@@ -20,7 +22,7 @@ except Exception as e:  # pragma: no cover - import guard
     _CHROMA_AVAILABLE = False
     chromadb = None  # type: ignore
     Settings = None  # type: ignore
-    logging.warning(f"Chroma import failed. Error: {type(e).__name__}")
+    logger.warning(f"Chroma import failed. Error: {type(e).__name__}")
 
 
 _DEFAULT_NAMESPACE = "default"
@@ -77,9 +79,9 @@ class ChromaStore(VectorStore):
                 path=self._persist_dir,
                 settings=Settings(anonymized_telemetry=False),
             )
-            logging.info(f"ChromaStore initialized at {self._persist_dir}")
+            logger.info(f"ChromaStore initialized at {self._persist_dir}")
         except Exception as e:
-            logging.error(f"Failed to initialize ChromaStore: {e}")
+            logger.error(f"Failed to initialize ChromaStore: {e}")
             raise RuntimeError(f"Failed to initialize ChromaStore: {e}") from e
 
     # ── VectorStore properties ────────────────────────────────────────────────
@@ -154,7 +156,7 @@ class ChromaStore(VectorStore):
             # misconfiguration as routine data loss, entry after entry.
             raise
         except Exception as e:
-            logging.error(f"Chroma add_entry failed: {e}")
+            logger.error(f"Chroma add_entry failed: {e}")
             return False
 
     def query(
@@ -181,7 +183,7 @@ class ChromaStore(VectorStore):
         except EmbeddingBackendMismatch:
             raise  # see add_entry: a config error, not an empty result set
         except Exception as e:
-            logging.error(f"Chroma query failed: {e}")
+            logger.error(f"Chroma query failed: {e}")
             return []
 
         docs = (results.get("documents") or [[]])[0] or []
@@ -211,7 +213,7 @@ class ChromaStore(VectorStore):
             coll = self._get_collection(namespace)
             coll.delete(ids=[entry_id])
         except Exception as e:
-            logging.error(f"Chroma delete_entry failed: {e}")
+            logger.error(f"Chroma delete_entry failed: {e}")
 
     def clear_namespace(self, namespace: str) -> None:
         name = _collection_name(namespace or self._default_namespace)
@@ -220,7 +222,7 @@ class ChromaStore(VectorStore):
         except Exception as e:
             # delete_collection raises if the collection doesn't exist;
             # callers treat clear_namespace as idempotent.
-            logging.debug(f"Chroma clear_namespace({name}) no-op: {e}")
+            logger.debug(f"Chroma clear_namespace({name}) no-op: {e}")
 
 
     def query_entry_metadata(
@@ -241,7 +243,7 @@ class ChromaStore(VectorStore):
                 kwargs["limit"] = limit
             results = coll.get(**kwargs)
         except Exception as e:
-            logging.error(f"Chroma query_entry_metadata failed: {e}")
+            logger.error(f"Chroma query_entry_metadata failed: {e}")
             return []
         ids = results.get("ids") or []
         docs = results.get("documents") or []
@@ -266,5 +268,5 @@ class ChromaStore(VectorStore):
             self._client.list_collections()
             return True
         except Exception as e:
-            logging.warning(f"Chroma healthcheck failed: {e}")
+            logger.warning(f"Chroma healthcheck failed: {e}")
             return False

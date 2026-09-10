@@ -9,6 +9,8 @@ from pydantic import BaseModel, ValidationError
 
 from .base import LLMProvider
 
+logger = logging.getLogger(__name__)
+
 T = TypeVar("T", bound=BaseModel)
 
 # Tool name used for forced JSON generation.
@@ -151,7 +153,7 @@ class AnthropicProvider(LLMProvider):
             summary = ",".join(
                 ".".join(str(p) for p in err.get("loc", ())) for err in ve.errors()
             )
-            logging.error(
+            logger.error(
                 "AnthropicProvider: schema validation failed: %s",
                 summary or "unknown",
             )

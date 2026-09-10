@@ -20,8 +20,18 @@ target-version = "py312"
 src = ["src"]
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "I", "UP"]
-# UP047: PEP 695 generic syntax — deferred with the rest of the hardening pass.
+# LOG and SIM added after the 2026-09-10 hardening pass (module loggers, if/with
+# collapses). Still deferred, each for a concrete reason:
+#   BLE001 — 46 broad `except Exception`, mostly at vector-store backend
+#            boundaries where "log and degrade" is intended; needs a per-site call
+#   DTZ003 — 4 naive `datetime.utcnow()`; the local text cache stores and parses
+#            these as naive strings, so flipping to tz-aware is a data-format
+#            migration, not a lint fix
+#   TRY004 — 2 sites raise ValueError on a type check and it is caught as
+#            ValueError downstream (openai_compatible_provider, providers/factory)
+#   S110   — 3 try/except/pass on genuine best-effort cleanup paths
+select = ["E4", "E7", "E9", "F", "I", "UP", "LOG", "SIM"]
+# UP047: PEP 695 generic syntax — deferred with the above.
 ignore = ["UP047"]
 
 [tool.ruff.lint.per-file-ignores]

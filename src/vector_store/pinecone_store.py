@@ -6,6 +6,8 @@ from typing import Any
 
 from .base import RetrievalHit, VectorStore
 
+logger = logging.getLogger(__name__)
+
 _PINECONE_AVAILABLE = False
 try:
     from langchain_pinecone import PineconeVectorStore
@@ -131,7 +133,7 @@ class PineconeStore(VectorStore):
             self._vs_for(ns).add_texts([doc_text], metadatas=[meta], ids=[entry_id])
             return True
         except Exception as e:
-            logging.error(f"Pinecone add_entry failed: {e}")
+            logger.error(f"Pinecone add_entry failed: {e}")
             return False
 
     def query(
@@ -151,7 +153,7 @@ class PineconeStore(VectorStore):
                 kwargs["filter"] = dict(filter_metadata)
             results = self._vs_for(ns).similarity_search_with_score(text, **kwargs)
         except Exception as e:
-            logging.error(f"Pinecone query failed: {e}")
+            logger.error(f"Pinecone query failed: {e}")
             return []
 
         hits: list[RetrievalHit] = []
@@ -183,7 +185,7 @@ class PineconeStore(VectorStore):
         try:
             self._index.delete(ids=[entry_id], namespace=ns)
         except Exception as e:
-            logging.error(f"Pinecone delete_entry failed: {e}")
+            logger.error(f"Pinecone delete_entry failed: {e}")
 
     def clear_namespace(self, namespace: str) -> None:
         ns = namespace or self._default_namespace
@@ -191,12 +193,12 @@ class PineconeStore(VectorStore):
             self._index.delete(delete_all=True, namespace=ns)
             self._vs_cache.pop(ns, None)
         except Exception as e:
-            logging.debug(f"Pinecone clear_namespace({ns}) failed: {e}")
+            logger.debug(f"Pinecone clear_namespace({ns}) failed: {e}")
 
     def healthcheck(self) -> bool:
         try:
             self._index.describe_index_stats()
             return True
         except Exception as e:
-            logging.warning(f"Pinecone healthcheck failed: {e}")
+            logger.warning(f"Pinecone healthcheck failed: {e}")
             return False

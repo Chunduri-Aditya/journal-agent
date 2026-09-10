@@ -301,13 +301,17 @@ def run_agent_turn(
     app = _GRAPH_CACHE[cache_key]
     state: dict[str, Any] = dict(prior_state or {})
     # Supersede pending write when the user changes topic (neither confirm nor deny).
-    if state.get("awaiting_confirmation") and state.get("pending_write"):
-        if not is_confirmation(user_text) and not is_denial(user_text):
-            trace = list(state.get("tool_trace") or [])
-            trace.append({"tool": "apply_write", "status": "cancelled", "reason": "superseded"})
-            state["tool_trace"] = trace
-            state["pending_write"] = None
-            state["awaiting_confirmation"] = False
+    if (
+        state.get("awaiting_confirmation")
+        and state.get("pending_write")
+        and not is_confirmation(user_text)
+        and not is_denial(user_text)
+    ):
+        trace = list(state.get("tool_trace") or [])
+        trace.append({"tool": "apply_write", "status": "cancelled", "reason": "superseded"})
+        state["tool_trace"] = trace
+        state["pending_write"] = None
+        state["awaiting_confirmation"] = False
     state["messages"] = list(state.get("messages") or []) + [
         {"role": "user", "content": user_text}
     ]

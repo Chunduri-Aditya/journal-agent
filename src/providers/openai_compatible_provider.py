@@ -19,6 +19,8 @@ from pydantic import BaseModel, ValidationError
 
 from .base import LLMProvider
 
+logger = logging.getLogger(__name__)
+
 T = TypeVar("T", bound=BaseModel)
 
 _JSON_TOOL_NAME = "structured_output"
@@ -233,7 +235,7 @@ class OpenAICompatibleProvider(LLMProvider):
                         ".".join(str(p) for p in err.get("loc", ()))
                         for err in ve.errors()
                     )
-                    logging.error(
+                    logger.error(
                         "OpenAICompatibleProvider: schema validation failed: %s",
                         summary or "unknown",
                     )
@@ -253,7 +255,7 @@ class OpenAICompatibleProvider(LLMProvider):
                     except ValidationError:
                         pass
                 last_error = e
-                logging.warning(
+                logger.warning(
                     "OpenAICompatibleProvider.json_generate attempt failed: %s", e
                 )
 

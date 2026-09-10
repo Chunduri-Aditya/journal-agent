@@ -102,11 +102,15 @@ def _heuristic(text: str) -> RelevanceVerdict | None:
     if _JOURNALISH.search(raw) and not _QUESTIONISH.search(raw):
         return RelevanceVerdict(True, "journal", "heuristic")
 
-    if len(raw) < 180 and _QUESTIONISH.search(raw) and not _JOURNALISH.search(raw):
-        if re.search(
+    if (
+        len(raw) < 180
+        and _QUESTIONISH.search(raw)
+        and not _JOURNALISH.search(raw)
+        and re.search(
             r"(?i)\b(how|what|why|can you|could you|explain|write|generate)\b", raw
-        ):
-            return RelevanceVerdict(False, "qa", "heuristic")
+        )
+    ):
+        return RelevanceVerdict(False, "qa", "heuristic")
 
     return None
 

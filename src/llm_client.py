@@ -11,6 +11,8 @@ from typing import Any, TypeVar
 import requests
 from pydantic import BaseModel, ValidationError
 
+logger = logging.getLogger(__name__)
+
 T = TypeVar("T", bound=BaseModel)
 
 _OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
@@ -89,17 +91,17 @@ def ollama_generate(model: str, prompt: str, timeout: int = TIMEOUT_SECONDS, sys
         )
         
         if response.status_code != 200:
-            logging.warning(f"Ollama API error {response.status_code}")
+            logger.warning(f"Ollama API error {response.status_code}")
             raise requests.exceptions.RequestException(f"Ollama API returned {response.status_code}")
         
         result = response.json()
         return result.get("response", "").strip()
     
     except requests.exceptions.Timeout:
-        logging.error(f"Ollama API timeout for model {model}")
+        logger.error(f"Ollama API timeout for model {model}")
         raise
     except Exception as e:
-        logging.error(f"Ollama API error: {e}")
+        logger.error(f"Ollama API error: {e}")
         raise
 
 
@@ -224,12 +226,12 @@ def json_generate(
             except (json.JSONDecodeError, ValueError) as parse_err:
                 last_parse_error = parse_err
                 if attempt < max_retries - 1:
-                    logging.warning(
+                    logger.warning(
                         "JSON parse error (attempt %d/%d): %s",
                         attempt + 1, max_retries, type(parse_err).__name__,
                     )
                     continue
-                logging.error(
+                logger.error(
                     "Failed to parse JSON after %d attempts: %s",
                     max_retries, type(parse_err).__name__,
                 )
@@ -249,12 +251,12 @@ def json_generate(
                     bad_fields = ",".join(
                         ".".join(str(p) for p in err.get("loc", ())) for err in ve.errors()
                     )
-                    logging.warning(
+                    logger.warning(
                         "Schema validation error (attempt %d/%d): %s",
                         attempt + 1, max_retries, bad_fields or "unknown",
                     )
                     continue
-                logging.error(
+                logger.error(
                     "Schema validation failed after %d attempts", max_retries
                 )
                 summary = ",".join(
@@ -271,12 +273,12 @@ def json_generate(
             raise
         except Exception as e:
             if attempt < max_retries - 1:
-                logging.warning(
+                logger.warning(
                     "Generation error (attempt %d/%d): %s",
                     attempt + 1, max_retries, type(e).__name__,
                 )
                 continue
-            logging.error(
+            logger.error(
                 "Generation failed after %d attempts: %s",
                 max_retries, type(e).__name__,
             )

@@ -18,6 +18,7 @@ as specified, it is attached for your reference. Do NOT edit the plan file itsel
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -138,21 +139,18 @@ class PgVectorStore(VectorStore):
         return self._dimension_error
 
     def close(self) -> None:
-        try:
+        with contextlib.suppress(Exception):
             self._pool.close()
-        except Exception:
-            pass
 
     def _resolve_namespace(self, namespace: str | None) -> str:
         return namespace or self._default_namespace
 
     def _ensure_schema(self) -> None:
         dim = self._dimension
-        with self._pool.connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute("CREATE EXTENSION IF NOT EXISTS vector")
-                cur.execute(
-                    f"""
+        with self._pool.connection() as conn, conn.cursor() as cur:
+            cur.execute("CREATE EXTENSION IF NOT EXISTS vector")
+            cur.execute(
+                f"""
                     CREATE TABLE IF NOT EXISTS journal_chunks (
                         id TEXT PRIMARY KEY,
                         entry_id TEXT NOT NULL,
@@ -164,36 +162,36 @@ class PgVectorStore(VectorStore):
                         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
                     )
                     """
-                )
-                cur.execute(
-                    """
+            )
+            cur.execute(
+                """
                     CREATE TABLE IF NOT EXISTS agent_sessions (
                         session_id TEXT PRIMARY KEY,
                         payload JSONB NOT NULL DEFAULT '{}'::jsonb,
                         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
                     )
                     """
-                )
-                cur.execute(
-                    """
+            )
+            cur.execute(
+                """
                     CREATE INDEX IF NOT EXISTS journal_chunks_namespace_idx
                     ON journal_chunks (namespace)
                     """
-                )
-                cur.execute(
-                    """
+            )
+            cur.execute(
+                """
                     CREATE INDEX IF NOT EXISTS journal_chunks_entry_id_idx
                     ON journal_chunks (entry_id)
                     """
-                )
-                cur.execute(
-                    f"""
+            )
+            cur.execute(
+                f"""
                     CREATE INDEX IF NOT EXISTS journal_chunks_embedding_hnsw
                     ON journal_chunks
                     USING hnsw (embedding vector_cosine_ops)
                     WITH (m = {self._hnsw_m}, ef_construction = {self._hnsw_ef_construction})
                     """
-                )
+            )
 
     def _probe_dimension(self) -> None:
         """Compare embedder dimension to the existing vector column atttypmod."""
@@ -278,15 +276,14 @@ class PgVectorStore(VectorStore):
                     )
                 )
 
-            with self._pool.connection() as conn:
-                with conn.transaction():
-                    with conn.cursor() as cur:
-                        cur.execute(
-                            "DELETE FROM journal_chunks WHERE entry_id = %s AND namespace = %s",
-                            (entry_id, ns),
-                        )
-                        cur.executemany(
-                            """
+            with self._pool.connection() as conn, conn.transaction():  # noqa: SIM117 — nested with keeps the txn and cursor scopes visually distinct
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "DELETE FROM journal_chunks WHERE entry_id = %s AND namespace = %s",
+                        (entry_id, ns),
+                    )
+                    cur.executemany(
+                        """
                             INSERT INTO journal_chunks
                                 (id, entry_id, namespace, chunk_index, text, metadata, embedding)
                             VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s)
@@ -296,8 +293,8 @@ class PgVectorStore(VectorStore):
                                 embedding = EXCLUDED.embedding,
                                 chunk_index = EXCLUDED.chunk_index
                             """,
-                            rows,
-                        )
+                        rows,
+                    )
             return True
         except Exception as e:
             logger.error("PgVectorStore.add_entry failed: %s", e)
@@ -320,7 +317,7 @@ class PgVectorStore(VectorStore):
         try:
             qvec = self._embedder.embed_query(text)
             fetch_n = max(top_k * 4, top_k)
-            with self._pool.connection() as conn, conn.transaction():
+            with self._pool.connection() as conn, conn.transaction():  # noqa: SIM117 — nested with keeps the txn and cursor scopes visually distinct
                 with conn.cursor() as cur:
                     cur.execute(
                         "SET LOCAL hnsw.ef_search = %s",
