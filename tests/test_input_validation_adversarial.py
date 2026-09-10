@@ -10,6 +10,7 @@ from unittest import mock
 import pytest
 
 import src.app as app_module
+from tests.support.fake_provider import ThemeAwareFakeProvider
 
 
 @pytest.fixture
@@ -30,8 +31,10 @@ class TestHeldValidation:
         assert resp.is_json
 
     def test_entry_at_exactly_max_length_accepted(self, client):
-        with mock.patch.object(app_module._provider, "healthcheck", return_value=True), \
-             mock.patch.object(app_module._provider, "generate", return_value="ok"):
+        # The /analyze pipeline drives the provider through json_generate
+        # (draft/verify/revise), not generate — swap in the offline fake so the
+        # length check is what's under test, not Ollama reachability.
+        with mock.patch.object(app_module, "_provider", ThemeAwareFakeProvider()):
             resp = client.post("/analyze", json={"entry": "a" * 1000})
         assert resp.status_code == 200
 
