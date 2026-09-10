@@ -13,7 +13,7 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any
 
 from .providers.base import LLMProvider
 from .providers.roles import resolve_role_models
@@ -71,7 +71,7 @@ health symptoms in a personal narrative, or short emotional check-ins.
 
 Return ONLY JSON matching the schema."""
 
-RELEVANCE_SCHEMA: Dict[str, Any] = {
+RELEVANCE_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
         "relevant": {"type": "boolean"},
@@ -91,7 +91,7 @@ class RelevanceVerdict:
     source: str  # heuristic | llm | fail_open
 
 
-def _heuristic(text: str) -> Optional[RelevanceVerdict]:
+def _heuristic(text: str) -> RelevanceVerdict | None:
     raw = (text or "").strip()
     if not raw:
         return RelevanceVerdict(False, "other", "heuristic")
@@ -114,7 +114,7 @@ def _heuristic(text: str) -> Optional[RelevanceVerdict]:
 def classify_journal_relevance(
     text: str,
     *,
-    provider: Optional[LLMProvider] = None,
+    provider: LLMProvider | None = None,
     cfg: Any = None,
     use_llm: bool = True,
 ) -> RelevanceVerdict:

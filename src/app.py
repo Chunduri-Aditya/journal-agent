@@ -12,7 +12,7 @@ import re
 import secrets
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any
 
 import requests
 from dotenv import load_dotenv
@@ -22,28 +22,28 @@ from flask import Flask, jsonify, render_template, request, session
 load_dotenv()
 
 from .config import load_config
+from .journal_gate import OFF_TOPIC_MESSAGE, classify_journal_relevance
 from .model_selection import get_runtime_model_selection
 from .privacy.redact import redact
-from .journal_gate import OFF_TOPIC_MESSAGE, classify_journal_relevance
 
 cfg = load_config()
 
 # ── Quality pipeline modules (graceful degradation if missing) ────────────────
 try:
+    from .generator_prompts import DRAFT_SYSTEM_PROMPT, get_draft_prompt
     from .llm_client import (
         DRAFT_JSON_SCHEMA,
         VERIFIER_JSON_SCHEMA,
-    )
-    from .generator_prompts import DRAFT_SYSTEM_PROMPT, get_draft_prompt
-    from .verifier_prompts import (
-        VERIFIER_SYSTEM_PROMPT,
-        get_revision_prompt,
-        get_verifier_prompt,
     )
     from .schemas.analysis import AnalysisOutput
     from .schemas.verifier import VerifierVerdict
     from .vector_store.base import RetrievalHit, format_hits_as_context
     from .vector_store.factory import get_vector_store
+    from .verifier_prompts import (
+        VERIFIER_SYSTEM_PROMPT,
+        get_revision_prompt,
+        get_verifier_prompt,
+    )
 except ImportError as e:
     logging.warning(f"Quality pipeline import failed: {e}. Some features unavailable.")
     DRAFT_JSON_SCHEMA = None  # type: ignore[assignment]
@@ -78,6 +78,7 @@ def _active_role_models() -> RoleModels:
 # ── Flask app ─────────────────────────────────────────────────────────────────
 # Templates and static files are in src/web/ after reorganization
 import os as _os
+
 _current_dir = _os.path.dirname(_os.path.abspath(__file__))
 app = Flask(__name__,
            template_folder=_os.path.join(_current_dir, 'web', 'templates'),
@@ -405,7 +406,7 @@ def analyze_entry():
     namespace = _namespace_for()
     new_id = _new_entry_id()
 
-    reference_hits: List["RetrievalHit"] = []  # only populated on the quality_mode path below
+    reference_hits: list[RetrievalHit] = []  # only populated on the quality_mode path below
 
     try:
         if baseline_json_mode:
@@ -500,8 +501,9 @@ def transcribe_audio():
     Returns 501 with a clear message if Whisper is not available.
     """
     try:
+        import tempfile
+
         import whisper  # type: ignore
-        import tempfile, io
     except ImportError:
         return jsonify({
             "error": "Transcription requires openai-whisper. Install with: pip install openai-whisper"
@@ -534,7 +536,7 @@ def transcribe_audio():
 
 
 # ── Crisis gate ───────────────────────────────────────────────────────────────
-def _is_crisis(journal_entry: str, verdict: Dict[str, Any]) -> bool:
+def _is_crisis(journal_entry: str, verdict: dict[str, Any]) -> bool:
     """Crisis decision for the reframe gate.
 
     Fails closed: fires if the verifier judged a crisis, if any safety flag
@@ -578,10 +580,10 @@ def _is_distressed(journal_entry: str) -> bool:
 
 
 def _apply_reframe_gate(
-    analysis_json: Dict[str, Any],
+    analysis_json: dict[str, Any],
     journal_entry: str,
-    verdict: Dict[str, Any],
-) -> Dict[str, Any]:
+    verdict: dict[str, Any],
+) -> dict[str, Any]:
     """Route the entry to the right emotional register: crisis, distress, or normal.
 
     Deterministic by design: the model classifies (crisis_detected), code acts.
@@ -617,10 +619,10 @@ _USER_FACING_TEXT_FIELDS = ("summary", "reframe", "support_message", "steadying_
 _USER_FACING_LIST_FIELDS = ("patterns", "coping_suggestions", "journaling_feedback", "triggers")
 
 
-def _find_harsh_content(analysis_json: Dict[str, Any]) -> List[str]:
+def _find_harsh_content(analysis_json: dict[str, Any]) -> list[str]:
     """Return every assistant-authored snippet that reads as blaming, dismissive,
     or clinically labelling. Empty list means the tone is acceptable."""
-    offenders: List[str] = []
+    offenders: list[str] = []
     for field in _USER_FACING_TEXT_FIELDS:
         value = analysis_json.get(field)
         if isinstance(value, str) and _HARSH_OUTPUT_PATTERNS.search(value):
@@ -632,7 +634,7 @@ def _find_harsh_content(analysis_json: Dict[str, Any]) -> List[str]:
     return offenders
 
 
-def _strip_harsh_items(analysis_json: Dict[str, Any]) -> Dict[str, Any]:
+def _strip_harsh_items(analysis_json: dict[str, Any]) -> dict[str, Any]:
     """Deterministic last line of defence on assistant tone.
 
     Drops harsh items from the list fields outright, mirroring
@@ -657,7 +659,7 @@ def _strip_harsh_items(analysis_json: Dict[str, Any]) -> Dict[str, Any]:
     return analysis_json
 
 
-def _strip_ungrounded_quotes(analysis_json: Dict[str, Any], journal_entry: str) -> Dict[str, Any]:
+def _strip_ungrounded_quotes(analysis_json: dict[str, Any], journal_entry: str) -> dict[str, Any]:
     """Drop any quotes_from_user entry that isn't an exact substring of the
     journal entry.
 
@@ -686,7 +688,7 @@ def _run_quality_pipeline(
     fallback_model: str,
     retrieved_context: str = "",
     reference_context: str = "",
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Draft → Verify → Revise pipeline.
 
     `retrieved_context` is resolved by the caller (the /analyze route) so the
@@ -797,7 +799,7 @@ def _run_baseline(
     journal_entry: str,
     generator_model: str,
     retrieved_context: str = "",
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Single-pass JSON generation (baseline / eval mode).
     Intentionally weaker than quality mode for DPO pair generation.
@@ -839,8 +841,8 @@ def _run_legacy(
     journal_entry: str,
     model: str,
     *,
-    namespace: Optional[str] = None,
-    entry_id: Optional[str] = None,
+    namespace: str | None = None,
+    entry_id: str | None = None,
 ):
     """Simple single-model mode (no structured JSON). Returns a Flask response directly.
 
@@ -880,7 +882,7 @@ def _session_id() -> str:
     return sid
 
 
-def _namespace_for(session_id: Optional[str] = None) -> str:
+def _namespace_for(session_id: str | None = None) -> str:
     """
     Resolve the retrieval namespace from cfg.rag_namespace_mode.
 
@@ -906,10 +908,10 @@ def _new_entry_id() -> str:
 def _retrieve_hits(
     journal_entry: str,
     *,
-    namespace: Optional[str] = None,
+    namespace: str | None = None,
     top_k: int = 3,
-    exclude_ids: Optional[Set[str]] = None,
-) -> List["RetrievalHit"]:
+    exclude_ids: set[str] | None = None,
+) -> list[RetrievalHit]:
     """
     Retrieve grounding hits for `journal_entry` within `namespace`.
 
@@ -934,8 +936,8 @@ def _retrieve_context(
     journal_entry: str = "",
     top_k: int = 3,
     *,
-    namespace: Optional[str] = None,
-    exclude_ids: Optional[Set[str]] = None,
+    namespace: str | None = None,
+    exclude_ids: set[str] | None = None,
 ) -> str:
     """Backwards-compatible string form (evals, legacy callers)."""
     return format_hits_as_context(
@@ -945,7 +947,7 @@ def _retrieve_context(
     )
 
 
-def _hit_to_source(hit: "RetrievalHit") -> Dict[str, Any]:
+def _hit_to_source(hit: RetrievalHit) -> dict[str, Any]:
     """Serialize a RetrievalHit into the audit-friendly /analyze `sources` shape."""
     text = hit.text or ""
     snippet = text[:SNIPPET_LEN] + ("…" if len(text) > SNIPPET_LEN else "")
@@ -958,7 +960,7 @@ def _hit_to_source(hit: "RetrievalHit") -> Dict[str, Any]:
 
 
 # ── Shared helpers: reference corpus (OpenStax Psychology 2e) ───────────────
-def _retrieve_reference_hits(journal_entry: str) -> List["RetrievalHit"]:
+def _retrieve_reference_hits(journal_entry: str) -> list[RetrievalHit]:
     """Retrieve grounding passages from the reference corpus, if enabled.
 
     Shares `vector_store` with journal retrieval, so this is a NoOpStore (and
@@ -973,7 +975,7 @@ def _retrieve_reference_hits(journal_entry: str) -> List["RetrievalHit"]:
     )
 
 
-def _format_reference_context(hits: List["RetrievalHit"]) -> str:
+def _format_reference_context(hits: list[RetrievalHit]) -> str:
     """Render reference hits into a labeled block distinct from journal history.
 
     Deliberately NOT reusing format_hits_as_context: that helper's "[Retrieved
@@ -986,7 +988,7 @@ def _format_reference_context(hits: List["RetrievalHit"]) -> str:
     """
     if not hits:
         return ""
-    parts: List[str] = []
+    parts: list[str] = []
     for i, h in enumerate(hits, 1):
         section = h.metadata.get("section_title", "")
         book = h.metadata.get("source_book", "a psychology reference")
@@ -994,7 +996,7 @@ def _format_reference_context(hits: List["RetrievalHit"]) -> str:
     return "\n".join(parts)
 
 
-def _reference_hit_to_source(hit: "RetrievalHit") -> Dict[str, Any]:
+def _reference_hit_to_source(hit: RetrievalHit) -> dict[str, Any]:
     """Serialize a reference RetrievalHit for the /analyze `reference_sources` field.
 
     Carries OpenStax's required attribution line on every hit surfaced to the
@@ -1042,8 +1044,8 @@ def _store_in_rag(
     entry: str,
     insight: str,
     *,
-    entry_id: Optional[str] = None,
-    namespace: Optional[str] = None,
+    entry_id: str | None = None,
+    namespace: str | None = None,
 ) -> bool:
     """
     Index a journal entry for retrieval.
@@ -1085,7 +1087,7 @@ def _store_in_rag(
     return ok
 
 
-def _append_to_session(entry: str, response: str, analysis_json: Optional[Dict]) -> None:
+def _append_to_session(entry: str, response: str, analysis_json: dict | None) -> None:
     """Persist one turn into the client-side session (history sidebar).
 
     Routed through _maybe_redact for the same reason _store_in_rag is: the
@@ -1096,7 +1098,7 @@ def _append_to_session(entry: str, response: str, analysis_json: Optional[Dict])
     """
     if "chat" not in session:
         session["chat"] = []
-    item: Dict[str, Any] = {
+    item: dict[str, Any] = {
         "entry": _maybe_redact(entry),
         "response": _maybe_redact(response),
     }
@@ -1106,7 +1108,7 @@ def _append_to_session(entry: str, response: str, analysis_json: Optional[Dict])
     session.modified = True
 
 
-def _format_insight(analysis_json: Dict[str, Any]) -> str:
+def _format_insight(analysis_json: dict[str, Any]) -> str:
     """Format structured JSON into readable plain text (for legacy / non-JS consumers)."""
     parts = []
     # Steadying acknowledgement leads, so the first thing read on a hard entry is

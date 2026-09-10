@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import os
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from .base import RetrievalHit, VectorStore
 from .embeddings import EmbeddingBackendMismatch
@@ -50,7 +50,7 @@ class ChromaStore(VectorStore):
         self,
         default_namespace: str = _DEFAULT_NAMESPACE,
         *,
-        embedding_function: Optional[Any] = None,
+        embedding_function: Any | None = None,
     ) -> None:
         """
         `embedding_function` selects how text is vectorised. None means Chroma's
@@ -92,12 +92,12 @@ class ChromaStore(VectorStore):
         return "chroma"
 
     # ── Internal helpers ──────────────────────────────────────────────────────
-    def _resolve_namespace(self, namespace: Optional[str]) -> str:
+    def _resolve_namespace(self, namespace: str | None) -> str:
         return namespace or self._default_namespace
 
-    def _get_collection(self, namespace: Optional[str]):
+    def _get_collection(self, namespace: str | None):
         ns = self._resolve_namespace(namespace)
-        kwargs: Dict[str, Any] = {
+        kwargs: dict[str, Any] = {
             "name": _collection_name(ns),
             "metadata": {"description": f"journal_entries (ns={ns})"},
         }
@@ -136,9 +136,9 @@ class ChromaStore(VectorStore):
         self,
         entry_id: str,
         text: str,
-        metadata: Optional[Dict[str, Any]] = None,
+        metadata: dict[str, Any] | None = None,
         *,
-        namespace: Optional[str] = None,
+        namespace: str | None = None,
     ) -> bool:
         try:
             coll = self._get_collection(namespace)
@@ -162,15 +162,15 @@ class ChromaStore(VectorStore):
         text: str,
         *,
         top_k: int = 3,
-        namespace: Optional[str] = None,
-        filter_metadata: Optional[Dict[str, Any]] = None,
-    ) -> List[RetrievalHit]:
+        namespace: str | None = None,
+        filter_metadata: dict[str, Any] | None = None,
+    ) -> list[RetrievalHit]:
         if top_k <= 0:
             return []
         try:
             coll = self._get_collection(namespace)
             n_results = max(1, min(top_k, 10))
-            kwargs: Dict[str, Any] = {
+            kwargs: dict[str, Any] = {
                 "query_texts": [text],
                 "n_results": n_results,
                 "include": ["documents", "metadatas", "distances"],
@@ -189,7 +189,7 @@ class ChromaStore(VectorStore):
         distances = (results.get("distances") or [[]])[0] or []
         ids = (results.get("ids") or [[]])[0] or []
 
-        hits: List[RetrievalHit] = []
+        hits: list[RetrievalHit] = []
         for _id, doc, meta, dist in zip(ids, docs, metadatas, distances):
             hits.append(
                 RetrievalHit(
@@ -205,7 +205,7 @@ class ChromaStore(VectorStore):
         self,
         entry_id: str,
         *,
-        namespace: Optional[str] = None,
+        namespace: str | None = None,
     ) -> None:
         try:
             coll = self._get_collection(namespace)
@@ -226,15 +226,15 @@ class ChromaStore(VectorStore):
     def query_entry_metadata(
         self,
         *,
-        namespace: Optional[str] = None,
-        entry_id: Optional[str] = None,
+        namespace: str | None = None,
+        entry_id: str | None = None,
         limit: int = 50,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """List entry ids/previews for the agent metadata tool."""
         limit = max(1, min(int(limit), 200))
         try:
             coll = self._get_collection(namespace)
-            kwargs: Dict[str, Any] = {"include": ["documents", "metadatas"]}
+            kwargs: dict[str, Any] = {"include": ["documents", "metadatas"]}
             if entry_id:
                 kwargs["ids"] = [entry_id]
             else:
@@ -246,7 +246,7 @@ class ChromaStore(VectorStore):
         ids = results.get("ids") or []
         docs = results.get("documents") or []
         metas = results.get("metadatas") or []
-        out: List[Dict[str, Any]] = []
+        out: list[dict[str, Any]] = []
         for _id, doc, meta in zip(ids, docs, metas):
             md = dict(meta or {})
             out.append(

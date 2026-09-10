@@ -1,17 +1,15 @@
 from __future__ import annotations
 
 import logging
-from typing import Optional
 
 from ..config import load_config
-
 from .base import VectorStore
 from .chunking import ChunkingConfig
 from .noop_store import NoOpStore
 
 
 def get_vector_store(
-    default_namespace: Optional[str] = None,
+    default_namespace: str | None = None,
 ) -> VectorStore:
     """
     Return a concrete VectorStore based on config.

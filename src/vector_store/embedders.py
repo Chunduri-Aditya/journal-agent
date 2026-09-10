@@ -25,7 +25,7 @@ import logging
 import os
 import struct
 from abc import ABC, abstractmethod
-from typing import List, Optional, Sequence
+from collections.abc import Sequence
 
 logger = logging.getLogger(__name__)
 
@@ -55,10 +55,10 @@ class Embedder(ABC):
         ...
 
     @abstractmethod
-    def embed_documents(self, texts: Sequence[str]) -> List[List[float]]:
+    def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
         ...
 
-    def embed_query(self, text: str) -> List[float]:
+    def embed_query(self, text: str) -> list[float]:
         return self.embed_documents([text])[0]
 
 
@@ -84,12 +84,12 @@ class HashEmbedder(Embedder):
     def backend_name(self) -> str:
         return "hash"
 
-    def embed_documents(self, texts: Sequence[str]) -> List[List[float]]:
+    def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
         return [self._embed_one(t) for t in texts]
 
-    def _embed_one(self, text: str) -> List[float]:
+    def _embed_one(self, text: str) -> list[float]:
         digest = hashlib.sha256((text or "").encode("utf-8")).digest()
-        vals: List[float] = []
+        vals: list[float] = []
         seed = digest
         while len(vals) < self._dimension:
             seed = hashlib.sha256(seed).digest()
@@ -108,7 +108,7 @@ class FastEmbedEmbedder(Embedder):
     def __init__(
         self,
         model: str = _FASTEMBED_MODEL,
-        dimension: Optional[int] = None,
+        dimension: int | None = None,
     ) -> None:
         try:
             from fastembed import TextEmbedding
@@ -129,7 +129,7 @@ class FastEmbedEmbedder(Embedder):
     def backend_name(self) -> str:
         return "fastembed"
 
-    def embed_documents(self, texts: Sequence[str]) -> List[List[float]]:
+    def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
         vectors = [list(map(float, vec)) for vec in self._model.embed(list(texts))]
         if vectors and len(vectors[0]) != self._dimension:
             self._dimension = len(vectors[0])
@@ -141,7 +141,7 @@ class OllamaEmbedder(Embedder):
         self,
         model: str = "nomic-embed-text",
         base_url: str = "http://localhost:11434",
-        dimension: Optional[int] = None,
+        dimension: int | None = None,
     ) -> None:
         self._model = model
         self._base_url = base_url.rstrip("/")
@@ -156,7 +156,7 @@ class OllamaEmbedder(Embedder):
     def backend_name(self) -> str:
         return "ollama"
 
-    def embed_documents(self, texts: Sequence[str]) -> List[List[float]]:
+    def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
         import requests
 
         try:
@@ -176,7 +176,7 @@ class OllamaEmbedder(Embedder):
         except Exception as e:
             logger.debug("Ollama /api/embed failed (%s); falling back.", e)
 
-        out: List[List[float]] = []
+        out: list[list[float]] = []
         for text in texts:
             resp = requests.post(
                 f"{self._base_url}/api/embeddings",
@@ -204,8 +204,8 @@ class OpenAIEmbedder(Embedder):
     def __init__(
         self,
         model: str = "text-embedding-3-small",
-        api_key: Optional[str] = None,
-        dimension: Optional[int] = None,
+        api_key: str | None = None,
+        dimension: int | None = None,
     ) -> None:
         self._model = model
         self._api_key = api_key or os.environ.get("OPENAI_API_KEY", "")
@@ -228,7 +228,7 @@ class OpenAIEmbedder(Embedder):
             OpenAIEmbedder._client = OpenAI(api_key=self._api_key)
         return OpenAIEmbedder._client
 
-    def embed_documents(self, texts: Sequence[str]) -> List[List[float]]:
+    def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
         client = self._get_client()
         resp = client.embeddings.create(model=self._model, input=list(texts))
         vectors = [list(item.embedding) for item in resp.data]

@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 import ctypes
 import os
 import platform
 import subprocess
-from typing import Dict
+from dataclasses import asdict, dataclass
 
 
 @dataclass(frozen=True)
@@ -17,7 +16,7 @@ class SystemProfile:
     machine_tier: str
     is_apple_silicon: bool
 
-    def to_dict(self) -> Dict[str, object]:
+    def to_dict(self) -> dict[str, object]:
         return asdict(self)
 
 

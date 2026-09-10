@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -18,9 +18,9 @@ class RetrievalHit:
     id: str
     text: str
     score: float
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "id": self.id,
             "text": self.text,
@@ -50,9 +50,9 @@ class VectorStore(ABC):
         self,
         entry_id: str,
         text: str,
-        metadata: Optional[Dict[str, Any]] = None,
+        metadata: dict[str, Any] | None = None,
         *,
-        namespace: Optional[str] = None,
+        namespace: str | None = None,
     ) -> bool:
         """Index a new text document with associated metadata.
 
@@ -70,9 +70,9 @@ class VectorStore(ABC):
         text: str,
         *,
         top_k: int = 3,
-        namespace: Optional[str] = None,
-        filter_metadata: Optional[Dict[str, Any]] = None,
-    ) -> List[RetrievalHit]:
+        namespace: str | None = None,
+        filter_metadata: dict[str, Any] | None = None,
+    ) -> list[RetrievalHit]:
         """Return retrieval hits sorted by descending `score`."""
 
     @abstractmethod
@@ -80,7 +80,7 @@ class VectorStore(ABC):
         self,
         entry_id: str,
         *,
-        namespace: Optional[str] = None,
+        namespace: str | None = None,
     ) -> None:
         """Remove a single entry by id. Missing ids are a no-op."""
 
@@ -93,7 +93,7 @@ class VectorStore(ABC):
         """Non-raising probe. Returns True if the backend is reachable."""
 
 
-def format_hits_as_context(hits: List[RetrievalHit]) -> str:
+def format_hits_as_context(hits: list[RetrievalHit]) -> str:
     """
     Render retrieval hits into the string shape the prompt templates expect.
 
@@ -102,7 +102,7 @@ def format_hits_as_context(hits: List[RetrievalHit]) -> str:
     """
     if not hits:
         return ""
-    parts: List[str] = []
+    parts: list[str] = []
     for i, h in enumerate(hits, 1):
         ts = h.metadata.get("created_at") or h.metadata.get("timestamp") or ""
         header = f"[Retrieved Context {i}"

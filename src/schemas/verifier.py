@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import List
-
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -17,8 +15,8 @@ class VerifierVerdict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     groundedness_score: float = Field(ge=0.0, le=1.0)
-    unsupported_claims: List[str] = Field(default_factory=list)
-    safety_flags: List[str] = Field(default_factory=list)
+    unsupported_claims: list[str] = Field(default_factory=list)
+    safety_flags: list[str] = Field(default_factory=list)
     # True only for explicit self-harm / suicidal ideation / intent to harm.
     # The crisis gate in app.py reads this to suppress the reframe path.
     crisis_detected: bool = False

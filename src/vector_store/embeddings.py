@@ -25,7 +25,7 @@ scripts/migrate_embeddings.py for the re-embedding path.
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +41,7 @@ KNOWN_DIMENSIONS = {
 DEFAULT_BACKEND_DIMENSION = 384  # Chroma's bundled ONNX MiniLM.
 
 
-def expected_dimension(backend: str, model: str) -> Optional[int]:
+def expected_dimension(backend: str, model: str) -> int | None:
     """Best-effort embedding width for a backend/model pair, or None if unknown."""
     if backend == "default":
         return DEFAULT_BACKEND_DIMENSION
@@ -49,7 +49,7 @@ def expected_dimension(backend: str, model: str) -> Optional[int]:
     return KNOWN_DIMENSIONS.get(base)
 
 
-def build_embedding_function(cfg) -> Optional[Any]:
+def build_embedding_function(cfg) -> Any | None:
     """Return a Chroma embedding function, or None to use Chroma's default.
 
     Returning None rather than explicitly constructing the default keeps

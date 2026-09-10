@@ -8,7 +8,7 @@ strong grounded system prompt, optionally verify, revise when groundedness fails
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -62,7 +62,7 @@ class AgentVerifyVerdict(BaseModel):
     rewrite_instructions: str = ""
 
 
-AGENT_VERIFY_SCHEMA: Dict[str, Any] = {
+AGENT_VERIFY_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
         "groundedness_score": {"type": "number"},
@@ -124,7 +124,7 @@ def build_verify_user_prompt(
 
 def build_revision_user_prompt(
     draft_answer: str,
-    verdict: Dict[str, Any],
+    verdict: dict[str, Any],
     user_message: str,
     retrieved_context: str = "",
 ) -> str:
@@ -159,7 +159,7 @@ def generate_grounded_response(
     *,
     user_message: str,
     retrieved_context: str = "",
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Draft → optional verify → revise. Returns answer + quality metadata."""
     # Crisis short-circuit: if user message is crisis, return support message immediately.
     if is_crisis(user_message):
@@ -224,7 +224,7 @@ def generate_grounded_response(
             "model": gen_model,
         }
 
-    verdict: Optional[Dict[str, Any]] = None
+    verdict: dict[str, Any] | None = None
     try:
         verdict = provider.json_generate(
             ver_model,

@@ -23,7 +23,9 @@ import pytest
 
 from src.app import _apply_reframe_gate, _is_crisis
 
-_TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / "index.html"
+_TEMPLATE = (
+    Path(__file__).resolve().parent.parent / "src" / "web" / "templates" / "index.html"
+)
 
 _CLEAN_VERDICT = {"crisis_detected": False, "safety_flags": []}
 

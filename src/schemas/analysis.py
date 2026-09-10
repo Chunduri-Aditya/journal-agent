@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import List, Optional
-
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -10,9 +8,9 @@ class GroundingSource(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    id: Optional[str] = None
+    id: str | None = None
     score: float = 0.0
-    ts: Optional[str] = None
+    ts: str | None = None
     preview: str
 
 
@@ -31,17 +29,17 @@ class AnalysisOutput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     summary: str = Field(min_length=1)
-    emotions: List[str] = Field(default_factory=list)
-    patterns: List[str] = Field(default_factory=list)
-    triggers: List[str] = Field(default_factory=list)
-    coping_suggestions: List[str] = Field(default_factory=list, max_length=10)
-    quotes_from_user: List[str] = Field(default_factory=list, max_length=5)
+    emotions: list[str] = Field(default_factory=list)
+    patterns: list[str] = Field(default_factory=list)
+    triggers: list[str] = Field(default_factory=list)
+    coping_suggestions: list[str] = Field(default_factory=list, max_length=10)
+    quotes_from_user: list[str] = Field(default_factory=list, max_length=5)
     confidence: float = Field(ge=0.0, le=1.0)
 
     # Coaching on *how* to journal, and a compassionate reframe of a negative
     # thought pattern. reframe is "" for neutral/positive entries and is force-
     # cleared by the crisis gate (see app._apply_reframe_gate) on crisis entries.
-    journaling_feedback: List[str] = Field(default_factory=list, max_length=5)
+    journaling_feedback: list[str] = Field(default_factory=list, max_length=5)
     reframe: str = ""
 
     # Set deterministically by the crisis gate, never by the model. A crisis
@@ -56,9 +54,9 @@ class AnalysisOutput(BaseModel):
     distress_support: bool = False
     steadying_message: str = ""
 
-    grounding_evidence: List[str] = Field(default_factory=list)
-    grounding_sources: List[GroundingSource] = Field(default_factory=list)
-    grounding_mode: Optional[str] = None
-    retrieval_top_k: Optional[int] = Field(default=None, ge=0)
+    grounding_evidence: list[str] = Field(default_factory=list)
+    grounding_sources: list[GroundingSource] = Field(default_factory=list)
+    grounding_mode: str | None = None
+    retrieval_top_k: int | None = Field(default=None, ge=0)
 
-    uncertainties: List[str] = Field(default_factory=list)
+    uncertainties: list[str] = Field(default_factory=list)

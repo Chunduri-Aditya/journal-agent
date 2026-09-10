@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import os
 import time
-from typing import Dict, List, Optional
+from dataclasses import dataclass
 
 import requests
 
@@ -15,7 +14,7 @@ OLLAMA_TAGS_URL = f"{_OLLAMA_BASE}/api/tags"
 OLLAMA_TIMEOUT_SECONDS = 1.5
 _CACHE_TTL_SECONDS = 15.0
 
-_installed_cache: Optional[List[str]] = None
+_installed_cache: list[str] | None = None
 _installed_cache_ts = 0.0
 
 
@@ -28,12 +27,12 @@ class RuntimeModelSelection:
     strategy: str
     source: str
     summary: str
-    preferred: Dict[str, str]
-    missing_preferred: List[str]
-    available_models: List[str]
+    preferred: dict[str, str]
+    missing_preferred: list[str]
+    available_models: list[str]
     system_profile: SystemProfile
 
-    def to_api_payload(self) -> Dict[str, object]:
+    def to_api_payload(self) -> dict[str, object]:
         return {
             "generator": self.generator,
             "fallback": self.fallback,
@@ -49,7 +48,7 @@ class RuntimeModelSelection:
         }
 
 
-ROLE_CANDIDATES: Dict[str, Dict[str, List[str]]] = {
+ROLE_CANDIDATES: dict[str, dict[str, list[str]]] = {
     "compact": {
         "generator": ["gemma3:4b", "qwen3:4b", "qwen2.5:3b", "phi3:3.8b"],
         "fallback": ["gemma3:4b", "qwen3:4b", "qwen2.5:3b", "phi3:3.8b"],
@@ -71,7 +70,7 @@ ROLE_CANDIDATES: Dict[str, Dict[str, List[str]]] = {
 }
 
 
-def _env_override(name: str) -> Optional[str]:
+def _env_override(name: str) -> str | None:
     value = os.getenv(name)
     if value is None:
         return None
@@ -95,7 +94,7 @@ def _is_candidate_chat_model(name: str) -> bool:
     return not any(token in normalized for token in blocked_tokens)
 
 
-def discover_installed_ollama_models(force_refresh: bool = False) -> List[str]:
+def discover_installed_ollama_models(force_refresh: bool = False) -> list[str]:
     global _installed_cache, _installed_cache_ts
     now = time.time()
     if not force_refresh and _installed_cache is not None and (now - _installed_cache_ts) < _CACHE_TTL_SECONDS:
@@ -121,7 +120,7 @@ def discover_installed_ollama_models(force_refresh: bool = False) -> List[str]:
     return list(names)
 
 
-def _find_installed(preferred: List[str], installed_names: List[str]) -> Optional[str]:
+def _find_installed(preferred: list[str], installed_names: list[str]) -> str | None:
     if not installed_names:
         return None
 
@@ -144,7 +143,7 @@ def _find_installed(preferred: List[str], installed_names: List[str]) -> Optiona
     return None
 
 
-def _preferred_models_for_tier(machine_tier: str) -> Dict[str, str]:
+def _preferred_models_for_tier(machine_tier: str) -> dict[str, str]:
     candidates = ROLE_CANDIDATES.get(machine_tier, ROLE_CANDIDATES["balanced"])
     return {role: values[0] for role, values in candidates.items()}
 
@@ -155,7 +154,7 @@ def _pick_active_model(
     env_name: str,
     strategy: str,
     machine_tier: str,
-    installed_names: List[str],
+    installed_names: list[str],
 ) -> str:
     explicit = _env_override(env_name)
     if explicit:

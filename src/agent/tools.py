@@ -9,13 +9,12 @@ from __future__ import annotations
 import logging
 import time
 import uuid
-from typing import Any, Dict, List, Optional
-
-from ..vector_store.base import VectorStore, format_hits_as_context
-from ..vector_store.pgvector_store import PgVectorStore
+from typing import Any
 
 from ..config import load_config
 from ..privacy.redact import redact
+from ..vector_store.base import VectorStore, format_hits_as_context
+from ..vector_store.pgvector_store import PgVectorStore
 from .confirmation import build_pending_write
 
 logger = logging.getLogger(__name__)
@@ -28,7 +27,7 @@ def tool_retrieve(
     *,
     namespace: str,
     top_k: int = 3,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     t0 = time.perf_counter()
     hits = store.query(query, top_k=top_k, namespace=namespace)
     latency_ms = (time.perf_counter() - t0) * 1000
@@ -45,15 +44,11 @@ def tool_query_metadata(
     store: VectorStore,
     *,
     namespace: str,
-    entry_id: Optional[str] = None,
+    entry_id: str | None = None,
     limit: int = 20,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     t0 = time.perf_counter()
-    if hasattr(store, "query_entry_metadata"):
-        rows = store.query_entry_metadata(
-            namespace=namespace, entry_id=entry_id, limit=limit
-        )
-    elif isinstance(store, PgVectorStore):
+    if hasattr(store, "query_entry_metadata") or isinstance(store, PgVectorStore):
         rows = store.query_entry_metadata(
             namespace=namespace, entry_id=entry_id, limit=limit
         )
@@ -83,9 +78,9 @@ def tool_propose_write(
     *,
     text: str,
     namespace: str,
-    entry_id: Optional[str] = None,
-    metadata: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
+    entry_id: str | None = None,
+    metadata: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Park a write for confirmation — does NOT mutate the store."""
     eid = entry_id or f"agent-{uuid.uuid4().hex[:12]}"
     pending = build_pending_write(
@@ -102,7 +97,7 @@ def tool_propose_write(
     }
 
 
-def tool_apply_write(store: VectorStore, pending: Dict[str, Any]) -> Dict[str, Any]:
+def tool_apply_write(store: VectorStore, pending: dict[str, Any]) -> dict[str, Any]:
     t0 = time.perf_counter()
     pending = pending or {}
     entry_id = pending.get("entry_id")

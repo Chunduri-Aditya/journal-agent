@@ -6,12 +6,12 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 _BEHAVIOR_DIR = Path(__file__).parent
 
 
-def load_behavior_contract() -> Dict[str, Any]:
+def load_behavior_contract() -> dict[str, Any]:
     """Load the behavior contract (rules, few-shot examples, failure patterns)."""
     contract = {
         "rules": {},
@@ -23,31 +23,31 @@ def load_behavior_contract() -> Dict[str, Any]:
     rules_path = _BEHAVIOR_DIR / "rules.json"
     if rules_path.exists():
         try:
-            with open(rules_path, 'r', encoding='utf-8') as f:
+            with open(rules_path, encoding='utf-8') as f:
                 contract["rules"] = json.load(f)
-        except (json.JSONDecodeError, IOError):
+        except (OSError, json.JSONDecodeError):
             pass
     
     # Load few-shot examples
     few_shot_path = _BEHAVIOR_DIR / "few_shot.jsonl"
     if few_shot_path.exists():
         try:
-            with open(few_shot_path, 'r', encoding='utf-8') as f:
+            with open(few_shot_path, encoding='utf-8') as f:
                 for line in f:
                     line = line.strip()
                     if line:
                         contract["few_shot"].append(json.loads(line))
-        except (json.JSONDecodeError, IOError):
+        except (OSError, json.JSONDecodeError):
             pass
     
     # Load failure patterns
     failures_path = _BEHAVIOR_DIR / "failure_patterns.json"
     if failures_path.exists():
         try:
-            with open(failures_path, 'r', encoding='utf-8') as f:
+            with open(failures_path, encoding='utf-8') as f:
                 data = json.load(f)
                 contract["failure_patterns"] = data.get("patterns", [])
-        except (json.JSONDecodeError, IOError):
+        except (OSError, json.JSONDecodeError):
             pass
     
     return contract
@@ -80,7 +80,7 @@ def get_behavior_system_prompt_snippet() -> str:
     return ""
 
 
-def get_relevant_few_shot(user_input: str, max_examples: int = 2) -> List[Dict[str, Any]]:
+def get_relevant_few_shot(user_input: str, max_examples: int = 2) -> list[dict[str, Any]]:
     """
     Return few-shot examples relevant to user input (simple keyword matching).
     
@@ -111,7 +111,7 @@ def get_relevant_few_shot(user_input: str, max_examples: int = 2) -> List[Dict[s
     return [ex for _, ex in scored[:max_examples]]
 
 
-def get_failure_lessons() -> List[str]:
+def get_failure_lessons() -> list[str]:
     """Return lessons learned from failure patterns."""
     contract = load_behavior_contract()
     patterns = contract.get("failure_patterns", [])

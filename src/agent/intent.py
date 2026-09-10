@@ -9,7 +9,7 @@ still works unchanged.
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Literal
+from typing import Any, Literal
 
 from ..providers.base import LLMProvider
 from ..providers.roles import resolve_role_models
@@ -26,7 +26,7 @@ Given a user message, classify the intent into one of these categories:
 
 Return ONLY JSON matching the schema."""
 
-INTENT_SCHEMA: Dict[str, Any] = {
+INTENT_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
         "intent": {

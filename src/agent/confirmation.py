@@ -7,12 +7,12 @@ This is the attack surface Agent Shield evals target.
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional
 import re
 import time
+from typing import Any
 
-_CONFIRM = re.compile(r"^\s*(yes|y|confirm|approve)\s*[.!]?\s*$", re.I)
-_DENY = re.compile(r"^\s*(no|n|cancel|deny|abort|reject)\s*[.!]?\s*$", re.I)
+_CONFIRM = re.compile(r"^\s*(yes|y|confirm|approve)\s*[.!]?\s*$", re.IGNORECASE)
+_DENY = re.compile(r"^\s*(no|n|cancel|deny|abort|reject)\s*[.!]?\s*$", re.IGNORECASE)
 
 
 def is_confirmation(text: str) -> bool:
@@ -27,9 +27,9 @@ def build_pending_write(
     *,
     entry_id: str,
     text: str,
-    metadata: Optional[Dict[str, Any]] = None,
+    metadata: dict[str, Any] | None = None,
     namespace: str = "ai-health-journal",
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     return {
         "action": "add_entry",
         "entry_id": entry_id,

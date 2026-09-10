@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Any, Dict, Optional, Type, TypeVar
+from typing import Any, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
@@ -31,7 +31,7 @@ class AnthropicProvider(LLMProvider):
     - Free-text generate() goes through the messages API without tool use.
     """
 
-    def __init__(self, api_key: Optional[str] = None) -> None:
+    def __init__(self, api_key: str | None = None) -> None:
         # Read key from env; never log or expose it.
         self._api_key = api_key or os.environ.get("ANTHROPIC_API_KEY", "")
         if not self._api_key:
@@ -60,12 +60,12 @@ class AnthropicProvider(LLMProvider):
         model: str,
         prompt: str,
         *,
-        system: Optional[str] = None,
-        temperature: Optional[float] = None,
+        system: str | None = None,
+        temperature: float | None = None,
         timeout: int = 30,
     ) -> str:
         client = self._client()
-        kwargs: Dict[str, Any] = {
+        kwargs: dict[str, Any] = {
             "model": model,
             "max_tokens": 2048,
             "messages": [{"role": "user", "content": prompt}],
@@ -84,11 +84,11 @@ class AnthropicProvider(LLMProvider):
         system_prompt: str,
         user_prompt: str,
         *,
-        json_schema: Optional[Dict[str, Any]] = None,
+        json_schema: dict[str, Any] | None = None,
         max_retries: int = 5,
-        temperature: Optional[float] = None,
-        validator_model: Optional[Type[T]] = None,
-    ) -> Dict[str, Any]:
+        temperature: float | None = None,
+        validator_model: type[T] | None = None,
+    ) -> dict[str, Any]:
         """
         Structured JSON via forced tool use.
 
@@ -104,7 +104,7 @@ class AnthropicProvider(LLMProvider):
 
         # Build a tool whose input_schema matches the supplied json_schema.
         # If no schema is provided, use a minimal open-ended object schema.
-        input_schema: Dict[str, Any] = json_schema or {
+        input_schema: dict[str, Any] = json_schema or {
             "type": "object",
             "properties": {},
             "additionalProperties": True,
@@ -118,7 +118,7 @@ class AnthropicProvider(LLMProvider):
             "input_schema": input_schema,
         }
 
-        kwargs: Dict[str, Any] = {
+        kwargs: dict[str, Any] = {
             "model": model,
             "max_tokens": 2048,
             "system": system_prompt,
@@ -139,7 +139,7 @@ class AnthropicProvider(LLMProvider):
                 "Anthropic may have changed the forced-tool-use behavior."
             )
 
-        parsed: Dict[str, Any] = tool_block.input
+        parsed: dict[str, Any] = tool_block.input
 
         if validator_model is None:
             return parsed

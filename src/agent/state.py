@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, TypedDict
+from typing import Any, TypedDict
 
 
 class AgentState(TypedDict, total=False):
@@ -18,8 +18,8 @@ class AgentState(TypedDict, total=False):
 
     messages: list
     namespace: str
-    pending_write: Optional[Dict[str, Any]]
+    pending_write: dict[str, Any] | None
     awaiting_confirmation: bool
-    last_tool: Optional[str]
-    tool_trace: List[Dict[str, Any]]
-    final_response: Optional[str]
+    last_tool: str | None
+    tool_trace: list[dict[str, Any]]
+    final_response: str | None

@@ -7,7 +7,7 @@ query without guards.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from .base import RetrievalHit, VectorStore
 
@@ -25,9 +25,9 @@ class NoOpStore(VectorStore):
         self,
         entry_id: str,
         text: str,
-        metadata: Optional[Dict[str, Any]] = None,
+        metadata: dict[str, Any] | None = None,
         *,
-        namespace: Optional[str] = None,
+        namespace: str | None = None,
     ) -> bool:
         return True
 
@@ -36,16 +36,16 @@ class NoOpStore(VectorStore):
         text: str,
         *,
         top_k: int = 3,
-        namespace: Optional[str] = None,
-        filter_metadata: Optional[Dict[str, Any]] = None,
-    ) -> List[RetrievalHit]:
+        namespace: str | None = None,
+        filter_metadata: dict[str, Any] | None = None,
+    ) -> list[RetrievalHit]:
         return []
 
     def delete_entry(
         self,
         entry_id: str,
         *,
-        namespace: Optional[str] = None,
+        namespace: str | None = None,
     ) -> None:
         return None
 

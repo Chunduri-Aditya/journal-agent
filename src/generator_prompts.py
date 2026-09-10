@@ -48,7 +48,7 @@ def get_draft_prompt(journal_entry: str, retrieved_context: str = "", reference_
     Returns:
         Formatted user prompt
     """
-    prompt = f"Analyze this journal entry and return the JSON analysis:\n\n"
+    prompt = "Analyze this journal entry and return the JSON analysis:\n\n"
     prompt += f"JOURNAL ENTRY:\n{journal_entry}\n\n"
 
     if retrieved_context:

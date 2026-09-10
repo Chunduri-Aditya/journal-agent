@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import os
 from datetime import datetime, timedelta
-from typing import Any, Dict, Optional, Tuple
+from typing import Any
 
 from ..config import load_config
 
@@ -20,10 +20,10 @@ _CFG = load_config()
 _CACHE_PATH = _CFG.local_cache_path
 _MAX_ITEMS = _CFG.local_cache_max_items
 _TTL_DAYS = _CFG.local_cache_ttl_days
-_cache: Dict[Tuple[str, str], Dict[str, Any]] = {}
+_cache: dict[tuple[str, str], dict[str, Any]] = {}
 _loaded = False
 _skipped_lines = 0
-_last_prune: Optional[str] = None
+_last_prune: str | None = None
 
 
 def _ensure_loaded() -> None:
@@ -34,7 +34,7 @@ def _ensure_loaded() -> None:
         _loaded = True
         return
     try:
-        with open(_CACHE_PATH, "r", encoding="utf-8") as f:
+        with open(_CACHE_PATH, encoding="utf-8") as f:
             for line in f:
                 line = line.strip()
                 if not line:
@@ -67,7 +67,7 @@ def _prune() -> None:
 
     # Drop old entries
     items = list(_cache.items())
-    kept: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    kept: dict[tuple[str, str], dict[str, Any]] = {}
     for key, rec in items:
         created_at = rec.get("created_at")
         try:
@@ -98,7 +98,7 @@ def _prune() -> None:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
 
-def put(namespace: str, doc_id: str, text: str, metadata: Optional[Dict[str, Any]] = None) -> None:
+def put(namespace: str, doc_id: str, text: str, metadata: dict[str, Any] | None = None) -> None:
     """Persist redacted text locally for a given (namespace, id)."""
     _ensure_loaded()
     rec = {
@@ -117,13 +117,13 @@ def put(namespace: str, doc_id: str, text: str, metadata: Optional[Dict[str, Any
     _prune()
 
 
-def get(namespace: str, doc_id: str) -> Optional[Dict[str, Any]]:
+def get(namespace: str, doc_id: str) -> dict[str, Any] | None:
     """Lookup a locally cached record for (namespace, id)."""
     _ensure_loaded()
     return _cache.get((namespace, doc_id))
 
 
-def health() -> Dict[str, Any]:
+def health() -> dict[str, Any]:
     """Return simple cache health diagnostics."""
     _ensure_loaded()
     return {

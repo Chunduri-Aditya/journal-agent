@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Type, TypeVar, Union
+from typing import Any, TypeVar
 
 from pydantic import BaseModel
 
@@ -25,8 +25,8 @@ class LLMProvider:
         model: str,
         prompt: str,
         *,
-        system: Optional[str] = None,
-        temperature: Optional[float] = None,
+        system: str | None = None,
+        temperature: float | None = None,
         timeout: int = 30,
     ) -> str:
         """
@@ -43,11 +43,11 @@ class LLMProvider:
         system_prompt: str,
         user_prompt: str,
         *,
-        json_schema: Optional[Dict[str, Any]] = None,
+        json_schema: dict[str, Any] | None = None,
         max_retries: int = 5,
-        temperature: Optional[float] = None,
-        validator_model: Optional[Type[T]] = None,
-    ) -> Dict[str, Any]:
+        temperature: float | None = None,
+        validator_model: type[T] | None = None,
+    ) -> dict[str, Any]:
         """
         Structured JSON generation with optional pydantic validation.
 

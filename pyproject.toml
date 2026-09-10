@@ -1,0 +1,30 @@
+# Ruff lint policy for Journal Agent.
+#
+# The repo had no lint config, so `ruff check src` ran against Ruff's full
+# evolving default set (~540 findings). This codifies an explicit, minimal
+# policy: correctness (E/F), import order (I), and safe modernization (UP) —
+# all of which the tree now satisfies.
+#
+# Deliberately NOT enabled yet, tracked as a follow-up hardening pass:
+#   LOG015  (55) — swap module-level logging.* calls for a named logger
+#   BLE001  (46) — broad `except Exception`; most sit at vector-store backend
+#                  boundaries where "log and degrade" is the intended behavior,
+#                  so each needs a per-site decision, not a blanket rewrite
+#   DTZ003 / S110 / TRY004 / SIM (13) — small, low-risk, fold into the same pass
+#
+# See SKILLS_TOOLING_AUDIT_2026-09-10.md in the projects folder for status.
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP"]
+# UP047: PEP 695 generic syntax — deferred with the rest of the hardening pass.
+ignore = ["UP047"]
+
+[tool.ruff.lint.per-file-ignores]
+# Both files import after load_dotenv() / sys.path setup by design.
+"src/app.py" = ["E402"]
+"src/service/main.py" = ["E402"]

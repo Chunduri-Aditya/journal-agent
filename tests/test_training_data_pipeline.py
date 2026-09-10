@@ -135,7 +135,13 @@ def test_build_prompt_includes_context_when_present():
 def test_chat_history_has_trainable_shape():
     """chat_history.json feeds preference pairs; every record needs the entry +
     response fields build_prompt / pairing rely on."""
-    history = json.loads((REPO_ROOT / "chat_history.json").read_text(encoding="utf-8"))
+    history_path = REPO_ROOT / "chat_history.json"
+    if not history_path.exists():
+        pytest.skip(
+            "chat_history.json is a gitignored local runtime artifact; "
+            "absent in a fresh checkout / CI"
+        )
+    history = json.loads(history_path.read_text(encoding="utf-8"))
     assert isinstance(history, list) and history, "chat history should be a non-empty list"
     for record in history:
         assert isinstance(record.get("entry"), str) and record["entry"].strip()

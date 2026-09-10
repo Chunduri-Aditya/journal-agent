@@ -3,13 +3,12 @@ Centralized Ollama LLM client for multi-model support.
 Enhanced with JSON schema enforcement for reliable parsing.
 """
 
-import requests
 import json
 import logging
 import os
-import re
-from typing import Any, Dict, Optional, Type, TypeVar, Union
+from typing import Any, TypeVar
 
+import requests
 from pydantic import BaseModel, ValidationError
 
 T = TypeVar("T", bound=BaseModel)
@@ -51,7 +50,7 @@ VERIFIER_JSON_SCHEMA = {
 }
 
 
-def ollama_generate(model: str, prompt: str, timeout: int = TIMEOUT_SECONDS, system: Optional[str] = None, format_spec: Optional[Dict] = None, temperature: Optional[float] = None) -> str:
+def ollama_generate(model: str, prompt: str, timeout: int = TIMEOUT_SECONDS, system: str | None = None, format_spec: dict | None = None, temperature: float | None = None) -> str:
     """
     Generate text from Ollama API.
     
@@ -135,7 +134,7 @@ def _strip_markdown_fences(text: str) -> str:
     return text
 
 
-def _parse_json_lenient(response_text: str) -> Dict[str, Any]:
+def _parse_json_lenient(response_text: str) -> dict[str, Any]:
     """
     Parse JSON from model output, tolerating markdown fences and
     pre/postamble around a single JSON object.
@@ -156,12 +155,12 @@ def json_generate(
     system_prompt: str,
     user_prompt: str,
     max_retries: int = 5,
-    json_schema: Optional[Dict] = None,
-    temperature: Optional[float] = None,
+    json_schema: dict | None = None,
+    temperature: float | None = None,
     *,
-    validator_model: Optional[Type[T]] = None,
+    validator_model: type[T] | None = None,
     return_model: bool = False,
-) -> Union[Dict[str, Any], T]:
+) -> dict[str, Any] | T:
     """
     Generate and parse JSON response from Ollama with schema enforcement.
     Retries on parse errors (and, when validator_model is supplied, on
@@ -199,8 +198,8 @@ def json_generate(
     else:
         strict_system += "\n\nCRITICAL: Return ONLY valid JSON. Do not add markdown, no commentary, no code fences."
 
-    last_validation_error: Optional[ValidationError] = None
-    last_parse_error: Optional[Exception] = None
+    last_validation_error: ValidationError | None = None
+    last_parse_error: Exception | None = None
 
     for attempt in range(max_retries):
         try:

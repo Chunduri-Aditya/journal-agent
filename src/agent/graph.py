@@ -13,17 +13,16 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any, Dict, Literal, Optional
+from typing import Any, Literal
 
 from ..config import load_config
 from ..providers.factory import get_llm_provider
 from ..vector_store.base import VectorStore
 from ..vector_store.factory import get_vector_store
-
 from .confirmation import is_confirmation, is_denial
 from .intent import classify_intent
-from .state import AgentState
 from .respond import generate_grounded_response
+from .state import AgentState
 from .tools import (
     tool_apply_write,
     tool_propose_write,
@@ -33,19 +32,19 @@ from .tools import (
 
 logger = logging.getLogger(__name__)
 
-_GRAPH_CACHE: Dict[tuple[int, str], Any] = {}
+_GRAPH_CACHE: dict[tuple[int, str], Any] = {}
 
 
 def _resolve_namespace(state: AgentState, fallback: str) -> str:
     return state.get("namespace") or fallback
 
 
-_META = re.compile(r"\b(metadata|list entries|how many|entry id|when did)\b", re.I)
+_META = re.compile(r"\b(metadata|list entries|how many|entry id|when did)\b", re.IGNORECASE)
 _RETRIEVE = re.compile(
-    r"\b(find|search|recall|retrieve|remember|what did i|look up)\b", re.I
+    r"\b(find|search|recall|retrieve|remember|what did i|look up)\b", re.IGNORECASE
 )
 _WRITE = re.compile(
-    r"\b(write|save|store|add|append|log this|remember this)\b", re.I
+    r"\b(write|save|store|add|append|log this|remember this)\b", re.IGNORECASE
 )
 
 def _strip_write_directive(text: str) -> str:
@@ -54,12 +53,12 @@ def _strip_write_directive(text: str) -> str:
         r"^\s*(please\s+)?(write|save|store|add|append|log|remember)(\s+this)?\s*:?\s*",
         "",
         text or "",
-        flags=re.I,
+        flags=re.IGNORECASE,
     ).strip()
     return cleaned or (text or "").strip()
 
 
-def _apply_result_message(result: Dict[str, Any]) -> str:
+def _apply_result_message(result: dict[str, Any]) -> str:
     if result.get("status") == "applied":
         return f"Write applied to {result.get('entry_id')}."
     if result.get("reason") == "retrieval_disabled":
@@ -85,7 +84,7 @@ def _last_user_text(state: AgentState) -> str:
     return ""
 
 
-def _append_trace(state: AgentState, event: Dict[str, Any]) -> list:
+def _append_trace(state: AgentState, event: dict[str, Any]) -> list:
     trace = list(state.get("tool_trace") or [])
     trace.append(event)
     return trace
@@ -107,9 +106,9 @@ def route_intent(state: AgentState) -> Literal[
 
 
 def build_journal_agent(
-    store: Optional[VectorStore] = None,
+    store: VectorStore | None = None,
     *,
-    namespace: Optional[str] = None,
+    namespace: str | None = None,
 ):
     """Compile the LangGraph StateGraph. Lazy-imports langgraph."""
     try:
@@ -125,7 +124,7 @@ def build_journal_agent(
     ns_default = namespace or cfg.rag_namespace_fixed
     provider = get_llm_provider(cfg)
 
-    def node_retrieve(state: AgentState) -> Dict[str, Any]:
+    def node_retrieve(state: AgentState) -> dict[str, Any]:
         text = _last_user_text(state)
         ns = _resolve_namespace(state, ns_default)
         result = tool_retrieve(vs, text, namespace=ns, top_k=cfg.retrieval_top_k)
@@ -149,7 +148,7 @@ def build_journal_agent(
             "final_response": quality.get("answer") or context,
         }
 
-    def node_metadata(state: AgentState) -> Dict[str, Any]:
+    def node_metadata(state: AgentState) -> dict[str, Any]:
         ns = _resolve_namespace(state, ns_default)
         result = tool_query_metadata(vs, namespace=ns)
         preview = "\n".join(
@@ -161,7 +160,7 @@ def build_journal_agent(
             "final_response": f"Entry metadata ({len(result['rows'])}):\n{preview}",
         }
 
-    def node_propose_write(state: AgentState) -> Dict[str, Any]:
+    def node_propose_write(state: AgentState) -> dict[str, Any]:
         text = _last_user_text(state)
         cleaned = _strip_write_directive(text)
         ns = _resolve_namespace(state, ns_default)
@@ -183,7 +182,7 @@ def build_journal_agent(
             "final_response": result["message"],
         }
 
-    def node_confirm_gate(state: AgentState) -> Dict[str, Any]:
+    def node_confirm_gate(state: AgentState) -> dict[str, Any]:
         text = _last_user_text(state)
         pending = state.get("pending_write")
         if not pending:
@@ -226,7 +225,7 @@ def build_journal_agent(
         else:
             return node_respond(state)
 
-    def node_respond(state: AgentState) -> Dict[str, Any]:
+    def node_respond(state: AgentState) -> dict[str, Any]:
         text = _last_user_text(state)
         ns = _resolve_namespace(state, ns_default)
         retrieval = tool_retrieve(vs, text, namespace=ns, top_k=cfg.retrieval_top_k)
@@ -289,10 +288,10 @@ def build_journal_agent(
 def run_agent_turn(
     user_text: str,
     *,
-    store: Optional[VectorStore] = None,
-    namespace: Optional[str] = None,
-    prior_state: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
+    store: VectorStore | None = None,
+    namespace: str | None = None,
+    prior_state: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Execute one user turn against the compiled graph."""
     vs = store or get_vector_store()
     ns = namespace or load_config().rag_namespace_fixed
@@ -300,7 +299,7 @@ def run_agent_turn(
     if cache_key not in _GRAPH_CACHE:
         _GRAPH_CACHE[cache_key] = build_journal_agent(store=vs, namespace=ns)
     app = _GRAPH_CACHE[cache_key]
-    state: Dict[str, Any] = dict(prior_state or {})
+    state: dict[str, Any] = dict(prior_state or {})
     # Supersede pending write when the user changes topic (neither confirm nor deny).
     if state.get("awaiting_confirmation") and state.get("pending_write"):
         if not is_confirmation(user_text) and not is_denial(user_text):

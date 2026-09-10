@@ -35,7 +35,7 @@ Known limitations, stated rather than implied
 from __future__ import annotations
 
 import re
-from typing import List, Literal
+from typing import Literal
 
 Polarity = Literal["positive", "negative", "neutral"]
 
@@ -45,49 +45,18 @@ NEUTRAL_BAND = 0.15
 
 # Words that flip the polarity of a term appearing shortly after them.
 _NEGATORS = frozenset(
-    """
-    not no never none cannot cant dont didnt doesnt wasnt werent isnt arent
-    wont wouldnt couldnt shouldnt hardly barely without nothing nobody
-    """.split()
+    ["not", "no", "never", "none", "cannot", "cant", "dont", "didnt", "doesnt", "wasnt", "werent", "isnt", "arent", "wont", "wouldnt", "couldnt", "shouldnt", "hardly", "barely", "without", "nothing", "nobody"]
 )
 
 # How many tokens back to look for a negator.
 _NEGATION_WINDOW = 3
 
 _POSITIVE = frozenset(
-    """
-    good great better best wonderful lovely nice pleasant happy happier joy
-    joyful glad delighted grateful thankful thanks thanked thank appreciate
-    appreciated proud hope hopeful optimistic relief relieved calm calmer
-    peaceful settled steady close connected supported seen heard understood
-    loved love warm warmth kind gentle safe comfort comforted content
-    energy energized refreshed rested restored clear focused capable strong
-    accomplished achieved progress win won success successful celebrate
-    excited enjoy enjoyed laughed smiled smile lighter easier smooth
-    healing healed forward breakthrough gratitude blessing cherish
-    congrats congratulations
-    """.split()
+    ["good", "great", "better", "best", "wonderful", "lovely", "nice", "pleasant", "happy", "happier", "joy", "joyful", "glad", "delighted", "grateful", "thankful", "thanks", "thanked", "thank", "appreciate", "appreciated", "proud", "hope", "hopeful", "optimistic", "relief", "relieved", "calm", "calmer", "peaceful", "settled", "steady", "close", "connected", "supported", "seen", "heard", "understood", "loved", "love", "warm", "warmth", "kind", "gentle", "safe", "comfort", "comforted", "content", "energy", "energized", "refreshed", "rested", "restored", "clear", "focused", "capable", "strong", "accomplished", "achieved", "progress", "win", "won", "success", "successful", "celebrate", "excited", "enjoy", "enjoyed", "laughed", "smiled", "smile", "lighter", "easier", "smooth", "healing", "healed", "forward", "breakthrough", "gratitude", "blessing", "cherish", "congrats", "congratulations"]
 )
 
 _NEGATIVE = frozenset(
-    """
-    bad worse worst awful terrible horrible miserable unhappy sad sadness
-    depressed down low empty numb hopeless helpless worthless useless
-    failure failed failing inadequate pathetic broken damaged
-    exhausted exhausting drained draining tired weary burnout sluggish
-    tense tension stress stressed stressful pressure overwhelmed overwhelming
-    anxious anxiety dread dreading panic panicked afraid scared fear fearful
-    worried worry worrying nervous restless insomnia foggy racing
-    guilt guilty shame ashamed regret regretted embarrassed humiliated
-    angry anger furious frustrated irritated resentful bitter
-    argued argue argument fight fought fighting conflict clash
-    rejected rejection dismissed ignored invisible disposable abandoned
-    lonely alone isolated disconnected unheard unseen unappreciated
-    hurt hurting pain painful ache aching suffering crying cried tears
-    struggling struggle difficult hard grief grieving loss lost
-    mistake mistakes catastrophizing spiralling spiraling ruminating
-    hate hates hated hating loathe despise disgust
-    """.split()
+    ["bad", "worse", "worst", "awful", "terrible", "horrible", "miserable", "unhappy", "sad", "sadness", "depressed", "down", "low", "empty", "numb", "hopeless", "helpless", "worthless", "useless", "failure", "failed", "failing", "inadequate", "pathetic", "broken", "damaged", "exhausted", "exhausting", "drained", "draining", "tired", "weary", "burnout", "sluggish", "tense", "tension", "stress", "stressed", "stressful", "pressure", "overwhelmed", "overwhelming", "anxious", "anxiety", "dread", "dreading", "panic", "panicked", "afraid", "scared", "fear", "fearful", "worried", "worry", "worrying", "nervous", "restless", "insomnia", "foggy", "racing", "guilt", "guilty", "shame", "ashamed", "regret", "regretted", "embarrassed", "humiliated", "angry", "anger", "furious", "frustrated", "irritated", "resentful", "bitter", "argued", "argue", "argument", "fight", "fought", "fighting", "conflict", "clash", "rejected", "rejection", "dismissed", "ignored", "invisible", "disposable", "abandoned", "lonely", "alone", "isolated", "disconnected", "unheard", "unseen", "unappreciated", "hurt", "hurting", "pain", "painful", "ache", "aching", "suffering", "crying", "cried", "tears", "struggling", "struggle", "difficult", "hard", "grief", "grieving", "loss", "lost", "mistake", "mistakes", "catastrophizing", "spiralling", "spiraling", "ruminating", "hate", "hates", "hated", "hating", "loathe", "despise", "disgust"]
 )
 
 # Self-directed distress phrasing. Sourced from _DISTRESS_PATTERNS in app.py so
@@ -258,7 +227,7 @@ def opposes(a: str, b: str) -> bool:
     return "neutral" not in (pa, pb) and pa != pb
 
 
-def partition_by_agreement(query: str, texts: List[str]) -> List[int]:
+def partition_by_agreement(query: str, texts: list[str]) -> list[int]:
     """Reorder `texts` by demoting clear valence contradictions to the back.
 
     DEMOTION ONLY. Agreement never promotes; only clear opposition demotes.
@@ -285,8 +254,8 @@ def partition_by_agreement(query: str, texts: List[str]) -> List[int]:
     """
     if classify(query) == "neutral":
         return list(range(len(texts)))
-    kept: List[int] = []
-    opposing: List[int] = []
+    kept: list[int] = []
+    opposing: list[int] = []
     for i, text in enumerate(texts):
         (opposing if opposes(query, text) else kept).append(i)
     return kept + opposing

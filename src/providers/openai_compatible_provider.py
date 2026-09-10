@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any, Dict, Optional, Type, TypeVar
+from typing import Any, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
@@ -24,7 +24,7 @@ T = TypeVar("T", bound=BaseModel)
 _JSON_TOOL_NAME = "structured_output"
 
 
-def _parse_json_object(raw: str) -> Dict[str, Any]:
+def _parse_json_object(raw: str) -> dict[str, Any]:
     text = (raw or "").strip()
     if not text:
         raise ValueError("empty JSON payload")
@@ -41,7 +41,7 @@ def _parse_json_object(raw: str) -> Dict[str, Any]:
     return parsed
 
 
-def _recover_failed_generation(exc: BaseException) -> Optional[Dict[str, Any]]:
+def _recover_failed_generation(exc: BaseException) -> dict[str, Any] | None:
     """Groq tool_use_failed often embeds the intended JSON in failed_generation."""
     body: Any = None
     for attr in ("body", "response"):
@@ -126,17 +126,17 @@ class OpenAICompatibleProvider(LLMProvider):
         model: str,
         prompt: str,
         *,
-        system: Optional[str] = None,
-        temperature: Optional[float] = None,
+        system: str | None = None,
+        temperature: float | None = None,
         timeout: int = 30,
     ) -> str:
         client = self._client()
-        messages: list[Dict[str, str]] = []
+        messages: list[dict[str, str]] = []
         if system:
             messages.append({"role": "system", "content": system})
         messages.append({"role": "user", "content": prompt})
 
-        kwargs: Dict[str, Any] = {
+        kwargs: dict[str, Any] = {
             "model": model,
             "messages": messages,
             "max_tokens": 2048,
@@ -155,14 +155,14 @@ class OpenAICompatibleProvider(LLMProvider):
         system_prompt: str,
         user_prompt: str,
         *,
-        json_schema: Optional[Dict[str, Any]] = None,
+        json_schema: dict[str, Any] | None = None,
         max_retries: int = 5,
-        temperature: Optional[float] = None,
-        validator_model: Optional[Type[T]] = None,
-    ) -> Dict[str, Any]:
+        temperature: float | None = None,
+        validator_model: type[T] | None = None,
+    ) -> dict[str, Any]:
         """Structured JSON via forced function/tool calling."""
         client = self._client()
-        parameters: Dict[str, Any] = json_schema or {
+        parameters: dict[str, Any] = json_schema or {
             "type": "object",
             "properties": {},
             "additionalProperties": True,
@@ -182,7 +182,7 @@ class OpenAICompatibleProvider(LLMProvider):
             }
         ]
 
-        kwargs: Dict[str, Any] = {
+        kwargs: dict[str, Any] = {
             "model": model,
             "messages": [
                 {"role": "system", "content": system_prompt},
@@ -199,7 +199,7 @@ class OpenAICompatibleProvider(LLMProvider):
         if temperature is not None:
             kwargs["temperature"] = temperature
 
-        last_error: Optional[Exception] = None
+        last_error: Exception | None = None
         for _attempt in range(max(1, max_retries)):
             try:
                 response = client.chat.completions.create(**kwargs)

@@ -10,8 +10,9 @@ from __future__ import annotations
 import logging
 import os
 import time
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any, Dict, Iterator, Optional
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +26,7 @@ class TraceCollector:
     """In-process span collector used when Langfuse is off (and as a fallback)."""
 
     def __init__(self) -> None:
-        self.spans: list[Dict[str, Any]] = []
+        self.spans: list[dict[str, Any]] = []
 
     def add(self, name: str, **fields: Any) -> None:
         self.spans.append({"name": name, **fields})
@@ -47,7 +48,7 @@ def scrub_trace_payload(data: Any, *, include_text: bool = False) -> Any:
     if include_text:
         return data
     if isinstance(data, dict):
-        scrubbed: Dict[str, Any] = {}
+        scrubbed: dict[str, Any] = {}
         for key, value in data.items():
             if key in _SENSITIVE_KEYS:
                 scrubbed[key] = "[scrubbed]"
@@ -101,7 +102,7 @@ def _start_root_observation(
     client: Any,
     *,
     name: str,
-    metadata: Optional[Dict[str, Any]],
+    metadata: dict[str, Any] | None,
 ):
     """Start a root trace/span using Langfuse v4-style APIs when available."""
     meta = metadata or {}
@@ -133,7 +134,7 @@ def _start_root_observation(
         return None
 
 
-def _record_child_span(root: Any, *, name: str, metadata: Dict[str, Any]) -> None:
+def _record_child_span(root: Any, *, name: str, metadata: dict[str, Any]) -> None:
     if root is None:
         return
 
@@ -156,7 +157,7 @@ def _finalize_root_observation(
     client: Any,
     root: Any,
     *,
-    spans: list[Dict[str, Any]],
+    spans: list[dict[str, Any]],
 ) -> None:
     if root is None:
         return
@@ -192,7 +193,7 @@ def _finalize_root_observation(
 def trace_agent_run(
     name: str = "journal_agent",
     *,
-    metadata: Optional[Dict[str, Any]] = None,
+    metadata: dict[str, Any] | None = None,
 ) -> Iterator[TraceCollector]:
     collector = TraceCollector()
     client = _get_langfuse_client()

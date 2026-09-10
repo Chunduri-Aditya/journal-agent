@@ -8,7 +8,6 @@ longer reflective writing benefits from smaller chunks + overlap.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List
 
 
 @dataclass(frozen=True)
@@ -33,7 +32,7 @@ class ChunkingConfig:
             raise ValueError("chunk_overlap must be < chunk_size")
 
 
-def chunk_text(text: str, cfg: ChunkingConfig | None = None) -> List[Chunk]:
+def chunk_text(text: str, cfg: ChunkingConfig | None = None) -> list[Chunk]:
     """Split ``text`` into overlapping character windows.
 
     Short texts that fit in one window return a single chunk (index 0).
@@ -48,7 +47,7 @@ def chunk_text(text: str, cfg: ChunkingConfig | None = None) -> List[Chunk]:
         return [Chunk(index=0, text=cleaned, start_char=0, end_char=len(cleaned))]
 
     step = cfg.chunk_size - cfg.chunk_overlap
-    chunks: List[Chunk] = []
+    chunks: list[Chunk] = []
     start = 0
     index = 0
     while start < len(cleaned):

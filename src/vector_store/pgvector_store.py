@@ -21,7 +21,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any
 from urllib.parse import urlparse
 
 from .base import RetrievalHit, VectorStore
@@ -51,9 +51,9 @@ class PgVectorStore(VectorStore):
     def __init__(
         self,
         *,
-        database_url: Optional[str] = None,
-        embedder: Optional[Embedder] = None,
-        chunking: Optional[ChunkingConfig] = None,
+        database_url: str | None = None,
+        embedder: Embedder | None = None,
+        chunking: ChunkingConfig | None = None,
         default_namespace: str = _DEFAULT_NAMESPACE,
         hnsw_m: int = 16,
         hnsw_ef_construction: int = 64,
@@ -95,7 +95,7 @@ class PgVectorStore(VectorStore):
         self._hnsw_ef_search = max(1, int(hnsw_ef_search))
         self._dimension = self._embedder.dimension
         self._dimension_ok = True
-        self._dimension_error: Optional[str] = None
+        self._dimension_error: str | None = None
 
         def _configure(conn):
             self._register_vector(conn)
@@ -134,7 +134,7 @@ class PgVectorStore(VectorStore):
         return self._dimension_ok
 
     @property
-    def dimension_error(self) -> Optional[str]:
+    def dimension_error(self) -> str | None:
         return self._dimension_error
 
     def close(self) -> None:
@@ -143,7 +143,7 @@ class PgVectorStore(VectorStore):
         except Exception:
             pass
 
-    def _resolve_namespace(self, namespace: Optional[str]) -> str:
+    def _resolve_namespace(self, namespace: str | None) -> str:
         return namespace or self._default_namespace
 
     def _ensure_schema(self) -> None:
@@ -202,10 +202,9 @@ class PgVectorStore(VectorStore):
             measured = len(probe)
             if measured != self._dimension:
                 self._dimension = measured
-            with self._pool.connection() as conn:
-                with conn.cursor() as cur:
-                    cur.execute(
-                        """
+            with self._pool.connection() as conn, conn.cursor() as cur:
+                cur.execute(
+                    """
                         SELECT a.atttypmod
                         FROM pg_attribute a
                         JOIN pg_class c ON a.attrelid = c.oid
@@ -214,8 +213,8 @@ class PgVectorStore(VectorStore):
                           AND a.attname = 'embedding'
                           AND n.nspname = current_schema()
                         """
-                    )
-                    row = cur.fetchone()
+                )
+                row = cur.fetchone()
             if not row or row[0] is None:
                 self._dimension_ok = True
                 return
@@ -245,9 +244,9 @@ class PgVectorStore(VectorStore):
         self,
         entry_id: str,
         text: str,
-        metadata: Optional[Dict[str, Any]] = None,
+        metadata: dict[str, Any] | None = None,
         *,
-        namespace: Optional[str] = None,
+        namespace: str | None = None,
     ) -> bool:
         if not self._dimension_ok:
             logger.error("PgVectorStore.add_entry blocked: %s", self._dimension_error)
@@ -309,9 +308,9 @@ class PgVectorStore(VectorStore):
         text: str,
         *,
         top_k: int = 3,
-        namespace: Optional[str] = None,
-        filter_metadata: Optional[Dict[str, Any]] = None,
-    ) -> List[RetrievalHit]:
+        namespace: str | None = None,
+        filter_metadata: dict[str, Any] | None = None,
+    ) -> list[RetrievalHit]:
         if top_k <= 0:
             return []
         if not self._dimension_ok:
@@ -321,33 +320,32 @@ class PgVectorStore(VectorStore):
         try:
             qvec = self._embedder.embed_query(text)
             fetch_n = max(top_k * 4, top_k)
-            with self._pool.connection() as conn:
-                with conn.transaction():
-                    with conn.cursor() as cur:
-                        cur.execute(
-                            "SET LOCAL hnsw.ef_search = %s",
-                            (self._hnsw_ef_search,),
-                        )
-                        sql = """
+            with self._pool.connection() as conn, conn.transaction():
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SET LOCAL hnsw.ef_search = %s",
+                        (self._hnsw_ef_search,),
+                    )
+                    sql = """
                             SELECT entry_id, text, metadata,
                                    1 - (embedding <=> %s::vector) AS score
                             FROM journal_chunks
                             WHERE namespace = %s
                         """
-                        params: List[Any] = [qvec, ns]
-                        if filter_metadata:
-                            for key, value in filter_metadata.items():
-                                sql += " AND metadata ->> %s = %s"
-                                params.extend([str(key), str(value)])
-                        sql += " ORDER BY embedding <=> %s::vector ASC LIMIT %s"
-                        params.extend([qvec, fetch_n])
-                        cur.execute(sql, params)
-                        rows = cur.fetchall()
+                    params: list[Any] = [qvec, ns]
+                    if filter_metadata:
+                        for key, value in filter_metadata.items():
+                            sql += " AND metadata ->> %s = %s"
+                            params.extend([str(key), str(value)])
+                    sql += " ORDER BY embedding <=> %s::vector ASC LIMIT %s"
+                    params.extend([qvec, fetch_n])
+                    cur.execute(sql, params)
+                    rows = cur.fetchall()
         except Exception as e:
             logger.error("PgVectorStore.query failed: %s", e)
             return []
 
-        hits: List[RetrievalHit] = []
+        hits: list[RetrievalHit] = []
         seen_entries: set[str] = set()
         for entry_id, doc, meta, score in rows:
             if entry_id in seen_entries:
@@ -370,37 +368,34 @@ class PgVectorStore(VectorStore):
         self,
         entry_id: str,
         *,
-        namespace: Optional[str] = None,
+        namespace: str | None = None,
     ) -> None:
         ns = self._resolve_namespace(namespace)
         try:
-            with self._pool.connection() as conn:
-                with conn.cursor() as cur:
-                    cur.execute(
-                        "DELETE FROM journal_chunks WHERE entry_id = %s AND namespace = %s",
-                        (entry_id, ns),
-                    )
+            with self._pool.connection() as conn, conn.cursor() as cur:
+                cur.execute(
+                    "DELETE FROM journal_chunks WHERE entry_id = %s AND namespace = %s",
+                    (entry_id, ns),
+                )
         except Exception as e:
             logger.error("PgVectorStore.delete_entry failed: %s", e)
 
     def clear_namespace(self, namespace: str) -> None:
         ns = namespace or self._default_namespace
         try:
-            with self._pool.connection() as conn:
-                with conn.cursor() as cur:
-                    cur.execute(
-                        "DELETE FROM journal_chunks WHERE namespace = %s",
-                        (ns,),
-                    )
+            with self._pool.connection() as conn, conn.cursor() as cur:
+                cur.execute(
+                    "DELETE FROM journal_chunks WHERE namespace = %s",
+                    (ns,),
+                )
         except Exception as e:
             logger.debug("PgVectorStore.clear_namespace(%s) no-op: %s", ns, e)
 
     def healthcheck(self) -> bool:
         try:
-            with self._pool.connection() as conn:
-                with conn.cursor() as cur:
-                    cur.execute("SELECT 1")
-                    cur.fetchone()
+            with self._pool.connection() as conn, conn.cursor() as cur:
+                cur.execute("SELECT 1")
+                cur.fetchone()
             return self._dimension_ok
         except Exception as e:
             logger.warning("PgVectorStore healthcheck failed: %s", e)
@@ -409,19 +404,18 @@ class PgVectorStore(VectorStore):
     def query_entry_metadata(
         self,
         *,
-        namespace: Optional[str] = None,
-        entry_id: Optional[str] = None,
+        namespace: str | None = None,
+        entry_id: str | None = None,
         limit: int = 50,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """Structured metadata lookup (agent tool surface, not ANN search)."""
         ns = self._resolve_namespace(namespace)
         limit = max(1, min(int(limit), 200))
         try:
-            with self._pool.connection() as conn:
-                with conn.cursor() as cur:
-                    if entry_id:
-                        cur.execute(
-                            """
+            with self._pool.connection() as conn, conn.cursor() as cur:
+                if entry_id:
+                    cur.execute(
+                        """
                             SELECT DISTINCT ON (entry_id)
                                 entry_id, metadata, created_at,
                                 LEFT(text, 200) AS preview
@@ -429,11 +423,11 @@ class PgVectorStore(VectorStore):
                             WHERE namespace = %s AND entry_id = %s
                             ORDER BY entry_id, chunk_index
                             """,
-                            (ns, entry_id),
-                        )
-                    else:
-                        cur.execute(
-                            """
+                        (ns, entry_id),
+                    )
+                else:
+                    cur.execute(
+                        """
                             SELECT DISTINCT ON (entry_id)
                                 entry_id, metadata, created_at,
                                 LEFT(text, 200) AS preview
@@ -442,14 +436,14 @@ class PgVectorStore(VectorStore):
                             ORDER BY entry_id, chunk_index
                             LIMIT %s
                             """,
-                            (ns, limit),
-                        )
-                    rows = cur.fetchall()
+                        (ns, limit),
+                    )
+                rows = cur.fetchall()
         except Exception as e:
             logger.error("PgVectorStore.query_entry_metadata failed: %s", e)
             return []
 
-        out: List[Dict[str, Any]] = []
+        out: list[dict[str, Any]] = []
         for eid, meta, created_at, preview in rows:
             md = meta if isinstance(meta, dict) else json.loads(meta or "{}")
             out.append(
@@ -463,15 +457,14 @@ class PgVectorStore(VectorStore):
         return out
 
     # ── Durable agent sessions (HITL confirm across process restarts) ─────────
-    def load_session(self, session_id: str) -> Dict[str, Any]:
+    def load_session(self, session_id: str) -> dict[str, Any]:
         try:
-            with self._pool.connection() as conn:
-                with conn.cursor() as cur:
-                    cur.execute(
-                        "SELECT payload FROM agent_sessions WHERE session_id = %s",
-                        (session_id,),
-                    )
-                    row = cur.fetchone()
+            with self._pool.connection() as conn, conn.cursor() as cur:
+                cur.execute(
+                    "SELECT payload FROM agent_sessions WHERE session_id = %s",
+                    (session_id,),
+                )
+                row = cur.fetchone()
             if not row:
                 return {}
             payload = row[0]
@@ -480,44 +473,41 @@ class PgVectorStore(VectorStore):
             logger.warning("load_session failed: %s", e)
             return {}
 
-    def save_session(self, session_id: str, payload: Dict[str, Any]) -> None:
+    def save_session(self, session_id: str, payload: dict[str, Any]) -> None:
         try:
-            with self._pool.connection() as conn:
-                with conn.cursor() as cur:
-                    cur.execute(
-                        """
+            with self._pool.connection() as conn, conn.cursor() as cur:
+                cur.execute(
+                    """
                         INSERT INTO agent_sessions (session_id, payload, updated_at)
                         VALUES (%s, %s::jsonb, NOW())
                         ON CONFLICT (session_id) DO UPDATE SET
                             payload = EXCLUDED.payload,
                             updated_at = NOW()
                         """,
-                        (session_id, json.dumps(payload)),
-                    )
+                    (session_id, json.dumps(payload)),
+                )
         except Exception as e:
             logger.warning("save_session failed: %s", e)
 
     def delete_session(self, session_id: str) -> None:
         try:
-            with self._pool.connection() as conn:
-                with conn.cursor() as cur:
-                    cur.execute(
-                        "DELETE FROM agent_sessions WHERE session_id = %s",
-                        (session_id,),
-                    )
+            with self._pool.connection() as conn, conn.cursor() as cur:
+                cur.execute(
+                    "DELETE FROM agent_sessions WHERE session_id = %s",
+                    (session_id,),
+                )
         except Exception as e:
             logger.debug("delete_session failed: %s", e)
 
     def purge_stale_sessions(self, ttl_sec: int) -> None:
         try:
-            with self._pool.connection() as conn:
-                with conn.cursor() as cur:
-                    cur.execute(
-                        """
+            with self._pool.connection() as conn, conn.cursor() as cur:
+                cur.execute(
+                    """
                         DELETE FROM agent_sessions
                         WHERE updated_at < NOW() - (%s || ' seconds')::interval
                         """,
-                        (int(ttl_sec),),
-                    )
+                    (int(ttl_sec),),
+                )
         except Exception as e:
             logger.debug("purge_stale_sessions failed: %s", e)

@@ -2,15 +2,16 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from .base import RetrievalHit, VectorStore
 
 _PINECONE_AVAILABLE = False
 try:
-    from pinecone import Pinecone
     from langchain_pinecone import PineconeVectorStore
+    from pinecone import Pinecone
     from sentence_transformers import SentenceTransformer
+
     from privacy import local_text_cache
     _PINECONE_AVAILABLE = True
 except Exception:  # pragma: no cover - import guard
@@ -23,13 +24,13 @@ except Exception:  # pragma: no cover - import guard
 class _SentenceTransformerEmbeddings:
     """Minimal LangChain-style embeddings wrapper around SentenceTransformer."""
 
-    def __init__(self, model: "SentenceTransformer") -> None:
+    def __init__(self, model: SentenceTransformer) -> None:
         self._model = model
 
-    def embed_documents(self, texts: List[str]) -> List[List[float]]:
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
         return self._model.encode(texts, normalize_embeddings=True).tolist()
 
-    def embed_query(self, text: str) -> List[float]:
+    def embed_query(self, text: str) -> list[float]:
         return self._model.encode([text], normalize_embeddings=True)[0].tolist()
 
 
@@ -47,7 +48,7 @@ class PineconeStore(VectorStore):
       - Falls back to the configured default namespace when omitted.
     """
 
-    def __init__(self, default_namespace: Optional[str] = None) -> None:
+    def __init__(self, default_namespace: str | None = None) -> None:
         if not _PINECONE_AVAILABLE:
             raise RuntimeError(
                 "Pinecone backend selected but required packages are not available.\n"
@@ -84,7 +85,7 @@ class PineconeStore(VectorStore):
         pc = Pinecone(api_key=api_key)
         self._index = pc.Index(index_name)
         self._embeddings = _SentenceTransformerEmbeddings(self._embedder)
-        self._vs_cache: Dict[str, "PineconeVectorStore"] = {}
+        self._vs_cache: dict[str, PineconeVectorStore] = {}
 
     # ── VectorStore properties ────────────────────────────────────────────────
     @property
@@ -96,10 +97,10 @@ class PineconeStore(VectorStore):
         return "pinecone"
 
     # ── Internal helpers ──────────────────────────────────────────────────────
-    def _resolve_namespace(self, namespace: Optional[str]) -> str:
+    def _resolve_namespace(self, namespace: str | None) -> str:
         return namespace or self._default_namespace
 
-    def _vs_for(self, namespace: Optional[str]) -> "PineconeVectorStore":
+    def _vs_for(self, namespace: str | None) -> PineconeVectorStore:
         ns = self._resolve_namespace(namespace)
         cached = self._vs_cache.get(ns)
         if cached is not None:
@@ -117,9 +118,9 @@ class PineconeStore(VectorStore):
         self,
         entry_id: str,
         text: str,
-        metadata: Optional[Dict[str, Any]] = None,
+        metadata: dict[str, Any] | None = None,
         *,
-        namespace: Optional[str] = None,
+        namespace: str | None = None,
     ) -> bool:
         ns = self._resolve_namespace(namespace)
         meta = dict(metadata or {})
@@ -138,14 +139,14 @@ class PineconeStore(VectorStore):
         text: str,
         *,
         top_k: int = 3,
-        namespace: Optional[str] = None,
-        filter_metadata: Optional[Dict[str, Any]] = None,
-    ) -> List[RetrievalHit]:
+        namespace: str | None = None,
+        filter_metadata: dict[str, Any] | None = None,
+    ) -> list[RetrievalHit]:
         if top_k <= 0:
             return []
         ns = self._resolve_namespace(namespace)
         try:
-            kwargs: Dict[str, Any] = {"k": top_k}
+            kwargs: dict[str, Any] = {"k": top_k}
             if filter_metadata:
                 kwargs["filter"] = dict(filter_metadata)
             results = self._vs_for(ns).similarity_search_with_score(text, **kwargs)
@@ -153,7 +154,7 @@ class PineconeStore(VectorStore):
             logging.error(f"Pinecone query failed: {e}")
             return []
 
-        hits: List[RetrievalHit] = []
+        hits: list[RetrievalHit] = []
         for doc, score in results:
             meta = dict(doc.metadata or {})
             source_id = meta.get("source_id") or ""
@@ -176,7 +177,7 @@ class PineconeStore(VectorStore):
         self,
         entry_id: str,
         *,
-        namespace: Optional[str] = None,
+        namespace: str | None = None,
     ) -> None:
         ns = self._resolve_namespace(namespace)
         try:

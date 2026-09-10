@@ -22,7 +22,7 @@ import secrets
 import threading
 import time
 from contextlib import asynccontextmanager
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException
@@ -32,10 +32,10 @@ from pydantic import BaseModel, Field
 load_dotenv()
 
 from ..config import load_config
-from ..safety import redact
 from ..providers.factory import get_llm_provider
-from .tracing import trace_agent_run
+from ..safety import redact
 from ..vector_store.factory import get_vector_store
+from .tracing import trace_agent_run
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("journal_agent")
@@ -44,7 +44,7 @@ _MAX_TEXT_CHARS = 20_000
 
 _store = None
 _provider = None
-_sessions: Dict[str, Dict[str, Any]] = {}
+_sessions: dict[str, dict[str, Any]] = {}
 _sessions_lock = threading.Lock()
 _SESSION_TTL_SEC = int(os.getenv("AGENT_SESSION_TTL_SEC", "3600"))
 _SESSION_MAX = int(os.getenv("AGENT_SESSION_MAX", "500"))
@@ -68,7 +68,7 @@ def _get_provider():
     return _provider
 
 
-def _fixed_namespace(req_namespace: Optional[str]) -> str:
+def _fixed_namespace(req_namespace: str | None) -> str:
     """Single-tenant: client namespace overrides are rejected."""
     cfg = load_config()
     fixed = cfg.rag_namespace_fixed
@@ -108,7 +108,7 @@ app = FastAPI(
 )
 
 
-def _require_api_key(x_api_key: Optional[str] = Header(default=None)) -> None:
+def _require_api_key(x_api_key: str | None = Header(default=None)) -> None:
     """Shared-secret gate for the single-owner service.
 
     Outside ENV=dev/test the key is required (fail-closed). In local
@@ -136,7 +136,7 @@ def _durable_sessions_available(store) -> bool:
     )
 
 
-def _load_session(session_id: str) -> Dict[str, Any]:
+def _load_session(session_id: str) -> dict[str, Any]:
     store = _store
     if _durable_sessions_available(store):
         try:
@@ -165,7 +165,7 @@ def _load_session(session_id: str) -> Dict[str, Any]:
         return dict(_sessions.get(session_id) or {})
 
 
-def _save_session(session_id: str, payload: Dict[str, Any]) -> None:
+def _save_session(session_id: str, payload: dict[str, Any]) -> None:
     store = _store
     data = dict(payload)
     data.pop("_ts", None)
@@ -185,22 +185,22 @@ def _save_session(session_id: str, payload: Dict[str, Any]) -> None:
 class IngestRequest(BaseModel):
     entry_id: str = Field(..., min_length=1, max_length=256)
     text: str = Field(..., min_length=1, max_length=_MAX_TEXT_CHARS)
-    metadata: Dict[str, Any] = Field(default_factory=dict)
-    namespace: Optional[str] = Field(default=None, max_length=256)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    namespace: str | None = Field(default=None, max_length=256)
 
 
 class AgentInvokeRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=_MAX_TEXT_CHARS)
     session_id: str = Field(..., min_length=1, max_length=256)
-    namespace: Optional[str] = Field(default=None, max_length=256)
+    namespace: str | None = Field(default=None, max_length=256)
 
 
 class AgentInvokeResponse(BaseModel):
     response: str
     session_id: str
-    last_tool: Optional[str] = None
+    last_tool: str | None = None
     awaiting_confirmation: bool = False
-    tool_trace: List[Dict[str, Any]] = Field(default_factory=list)
+    tool_trace: list[dict[str, Any]] = Field(default_factory=list)
     provider: str = ""
 
 
@@ -481,13 +481,13 @@ async def agent_stream(req: AgentInvokeRequest, _: None = Depends(_require_api_k
     return StreamingResponse(event_gen(), media_type="text/event-stream")
 
 
-def _sse(event: str, data: Dict[str, Any]) -> str:
+def _sse(event: str, data: dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(data)}\n\n"
 
 
 
 @app.delete("/v1/entries/{entry_id}")
-def delete_entry(entry_id: str, namespace: Optional[str] = None, _: None = Depends(_require_api_key)):
+def delete_entry(entry_id: str, namespace: str | None = None, _: None = Depends(_require_api_key)):
     """Delete a single entry by ID."""
     store = _get_store()
     if not store.enabled:
@@ -498,7 +498,7 @@ def delete_entry(entry_id: str, namespace: Optional[str] = None, _: None = Depen
 
 
 @app.delete("/v1/namespace")
-def delete_namespace(confirm: str = "", namespace: Optional[str] = None, _: None = Depends(_require_api_key)):
+def delete_namespace(confirm: str = "", namespace: str | None = None, _: None = Depends(_require_api_key)):
     """Clear all entries in a namespace. Requires confirm=true query param."""
     if confirm != "true":
         raise HTTPException(status_code=400, detail="confirm=true required")

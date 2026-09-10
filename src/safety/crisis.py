@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import os
 import re
-from typing import Any, Dict, Optional
+from typing import Any
 
 # Two tiers: crisis and distress. Crisis is self-harm, distress is hopelessness/
 # worthlessness. Kept tight (first person, reflexive) so idioms like "this job
@@ -83,7 +83,7 @@ DISTRESS_STEADYING_MESSAGE = os.getenv("AIHJ_STEADYING_MESSAGE") or (
 )
 
 
-def is_crisis(text: str, verdict: Optional[Dict[str, Any]] = None) -> bool:
+def is_crisis(text: str, verdict: dict[str, Any] | None = None) -> bool:
     """Crisis decision for the reframe gate.
 
     Fails closed: fires if the verifier judged a crisis, if any safety flag
