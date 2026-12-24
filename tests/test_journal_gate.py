@@ -1,6 +1,3 @@
-# GateGuard: callers pytest. Affected API: classify_journal_relevance heuristics.
-# Data schemas: RelevanceVerdict. User: "simple model to check if the journal
-# message is actually relevant... coding questions its kinda stealing".
 """Tests for the journal relevance gate (heuristic path; no network)."""
 
 from __future__ import annotations

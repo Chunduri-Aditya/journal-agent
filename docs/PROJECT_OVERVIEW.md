@@ -1,21 +1,20 @@
 # Journal Agent — Project Overview
 
-> Single-document context dump of the repo as of the upgrade-planning checkpoint.
-> This is a current-state snapshot, not a target-state architecture spec.
-> Verified against tree snapshot `a17105b` on 2026-04-17.
-> Read this before touching any upgrade doc under `docs/upgrades/`.
+> Single-document snapshot of the repo as it was on 2026-04-17, at tree `a17105b`.
+> The app has changed since then. Several defects listed below are fixed, and
+> [`IMPROVEMENTS.md`](IMPROVEMENTS.md) lists this file as stale.
 
 ---
 
 ## 1. What this project is
 
-A **privacy-first, local-only journaling assistant** built around Flask + Ollama, bundled with a **full LLM evaluation pipeline** and a **DPO (Direct Preference Optimization) fine-tuning pipeline**.
+A **journaling assistant** built around Flask + Ollama, bundled with a **full LLM evaluation pipeline** and a **DPO (Direct Preference Optimization) fine-tuning pipeline**.
 
 The distinguishing design choice: the product's own traffic patterns (baseline vs quality modes) are used to generate a **preference dataset** that trains a better local model. Baseline is *deliberately weaker* so DPO pairs don't starve on saturated ties.
 
-Default posture is fully offline: Flask + Ollama on localhost, optional local Chroma vector store. Pinecone is gated behind `ALLOW_CLOUD_VECTORSTORE=true`.
+Default setup: Flask + Ollama on localhost, optional local Chroma vector store. Pinecone is gated behind `ALLOW_CLOUD_VECTORSTORE=true`.
 
-Use this document for what exists today. Use [`docs/upgrades/README.md`](upgrades/README.md) and the per-track docs for proposed implementation changes.
+Use this document for what existed at that snapshot. For the changes since then, read [`IMPROVEMENTS.md`](IMPROVEMENTS.md).
 
 ---
 
@@ -207,19 +206,19 @@ dataset.jsonl ──► run_evals.py (quality)       ──► evals/results/qua
 
 ---
 
-## 12. Where the upgrade roadmap lives
+## 12. The upgrade plan at that time
 
-See `docs/upgrades/README.md` for the index and revised delivery order. Each `docs/upgrades/NN-*.md` file is self-contained and can be handed to a fresh agent session.
+The plan documents are no longer in this repo.
 
-| Upgrade | Title                                                      | File                                   |
-|---------|------------------------------------------------------------|----------------------------------------|
-| 01      | Fix retrieval grounding (use current entry as query)       | `01-retrieval-grounding.md`            |
-| 02      | Replace cookie session history with SQLite persistence     | `02-sqlite-persistence.md`             |
-| 03      | Unify the retrieval architecture (`vector_store/` only)    | `03-unify-retrieval.md`                |
-| 04      | Repair and modernize voice transcription                   | `04-transcription.md`                  |
-| 05      | Replace fake pipeline progress with real SSE streaming     | `05-sse-streaming.md`                  |
-| 06      | Real test coverage + runtime schema validation             | `06-tests-schema.md`                   |
-| 07      | Clean up dead / drifted paths                              | `07-cleanup.md`                        |
+| Upgrade | Title                                                      |
+|---------|------------------------------------------------------------|
+| 01      | Fix retrieval grounding (use current entry as query)       |
+| 02      | Replace cookie session history with SQLite persistence     |
+| 03      | Unify the retrieval architecture (`vector_store/` only)    |
+| 04      | Repair and modernize voice transcription                   |
+| 05      | Replace fake pipeline progress with real SSE streaming     |
+| 06      | Real test coverage + runtime schema validation             |
+| 07      | Clean up dead / drifted paths                              |
 
 **Revised delivery order:** 06a (subset inside 06: schema + test floor) → 03 → 01 → 02 → 05 → 04 → 07 (rolling).
 

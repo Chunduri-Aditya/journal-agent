@@ -6,11 +6,6 @@ Endpoints:
   POST /v1/agent/invoke  — one agent turn (JSON)
   POST /v1/agent/stream  — SSE stream of tool/trace events + final answer
   POST /v1/ingest        — chunk+embed+upsert a journal entry
-
-GateGuard facts: callers start.sh, tests/test_service_*.py, Dockerfile.service.
-Existing file. Request schemas: IngestRequest(entry_id,text,metadata),
-AgentInvokeRequest(message,session_id). User: Implement the plan as specified,
-it is attached for your reference. Do NOT edit the plan file itself.
 """
 
 from __future__ import annotations

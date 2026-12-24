@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-# GateGuard: callers start.sh, scripts/run_bugbot_verify.sh.
-# No prior smoke_flask.py. Affected API: GET /ping, POST /analyze.
-# Data schemas: {entry, quality_mode} -> {insight|error}.
-# User: i want to always test for each time i start the project
 """Smoke-test a running Flask Journal UI (/analyze).
 
   JOURNAL_FLASK_URL=http://127.0.0.1:5050 python scripts/smoke_flask.py

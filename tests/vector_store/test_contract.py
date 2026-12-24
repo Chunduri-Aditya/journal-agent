@@ -1,5 +1,5 @@
 """
-Contract tests for the VectorStore interface (upgrade 03).
+Contract tests for the VectorStore interface.
 
 These exercise the widened surface: RetrievalHit return type, namespace
 isolation, filter_metadata, delete_entry, clear_namespace, healthcheck.

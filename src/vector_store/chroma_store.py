@@ -68,7 +68,7 @@ class ChromaStore(VectorStore):
             )
         self._embedding_function = embedding_function
 
-        # Default path aligns with upgrade 02's ./storage/ home.
+        # Default path is under ./storage/.
         # CHROMA_PERSIST_DIR still honored for migrations.
         self._persist_dir = os.getenv("CHROMA_PERSIST_DIR", "./storage/chroma")
         self._default_namespace = default_namespace or _DEFAULT_NAMESPACE

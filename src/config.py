@@ -1,4 +1,3 @@
-# GateGuard: callers app.py, service/main.py, agent/graph.py, vector_store/factory.py, tests. User: Implement the plan as specified. Do NOT edit the plan file.
 from __future__ import annotations
 
 import logging
@@ -73,8 +72,6 @@ class Config(BaseSettings):
     anthropic_generator_model: str = "claude-sonnet-4-6"
     anthropic_verifier_model: str = "claude-sonnet-4-6"
     anthropic_prompt_model: str = "claude-haiku-4-5-20251001"
-    # GateGuard: callers factory/roles/tests. Affected API: openai_compatible_* model defaults.
-    # Data schemas: Config fields. User: Groq org limits (8K TPM) + model catalog.
     openai_compatible_base_url: str = ""
     openai_compatible_api_key: str = ""
     # Groq free-tier / 8K TPM stack (see docs/DEPLOY.md):

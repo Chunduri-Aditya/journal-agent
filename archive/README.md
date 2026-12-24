@@ -5,8 +5,8 @@ the repository (and in `git log --follow`) for history and for the occasional
 "what did we used to do here?" inspection. Nothing in `archive/` is imported,
 executed, or tested.
 
-If you are looking for the current design rationale, read
-[`../docs/upgrades/07-cleanup.md`](../docs/upgrades/07-cleanup.md).
+For what changed later and why, read
+[`../docs/IMPROVEMENTS.md`](../docs/IMPROVEMENTS.md).
 
 ---
 
@@ -14,8 +14,8 @@ If you are looking for the current design rationale, read
 
 | Path                                   | Retired on     | Replaced by                                                | Doc reference                                    |
 |----------------------------------------|----------------|------------------------------------------------------------|--------------------------------------------------|
-| `archive/chains/insight_chain.py`      | 2026-04-17     | Main `/analyze` pipeline in `app.py` (same functionality, no broken fallback import). | [`07-cleanup.md § A`](../docs/upgrades/07-cleanup.md) |
-| `archive/requirements.txt`             | 2026-04-17     | `requirements-core.txt` + `requirements-optional.txt` + `requirements-dev.txt`. | [`07-cleanup.md § D`](../docs/upgrades/07-cleanup.md) |
+| `archive/chains/insight_chain.py`      | 2026-04-17     | Main `/analyze` pipeline in `app.py` (same functionality, no broken fallback import). | [Reason below](#why-chainsinsight_chainpy-was-archived) |
+| `archive/requirements.txt`             | 2026-04-17     | `requirements-core.txt` + `requirements-optional.txt` + `requirements-dev.txt`. | [Reason below](#why-the-root-requirementstxt-was-archived) |
 
 ### Why `chains/insight_chain.py` was archived
 
@@ -44,12 +44,13 @@ Documented here so the next person doesn't make the same mistake:
 
 - **`privacy/local_text_cache.py`** — imported and called by
   `vector_store/pinecone_store.py` (L12, L112). Lives under the Pinecone
-  feature flag but is otherwise active. Revisit after upgrade 03 unifies
-  the retrieval backends.
-- **`rag_store.py`** — still the active retrieval backend used by `app.py`
-  and `evals/run_evals.py`. Will be retired by upgrade 03.
-- **`privacy/redact.py`** — upgrade 07 recommends wiring this into the
-  retrieval write path rather than deleting it.
+  feature flag but is otherwise active. Revisit after the retrieval
+  backends are unified.
+- **`rag_store.py`** — was the active retrieval backend of `app.py` and
+  `evals/run_evals.py` at that time. `src/vector_store/` has replaced it.
+- **`privacy/redact.py`** — kept so that it could be wired into the
+  retrieval write path. `src/app.py` now calls it there when
+  `PRIVACY_MODE=strict`.
 - **`behavior/*`** — consumed (indirectly) by `tools/distill_evals_to_behavior.py`.
   Kept as a staging area for the behavior-distillation pipeline.
 

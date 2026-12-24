@@ -1,4 +1,3 @@
-# GateGuard: callers providers/factory.py. User: Implement the plan as specified. Do NOT edit the plan file.
 from __future__ import annotations
 
 import logging

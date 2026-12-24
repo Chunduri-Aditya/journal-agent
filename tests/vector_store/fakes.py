@@ -1,9 +1,9 @@
 """
 Deterministic, in-memory VectorStore for tests.
 
-Implements the `vector_store.base.VectorStore` interface introduced in
-upgrade 03: namespace + filter_metadata + delete_entry + clear_namespace +
-healthcheck + enabled/backend_name properties, and returns `RetrievalHit`.
+Implements the `vector_store.base.VectorStore` interface: namespace +
+filter_metadata + delete_entry + clear_namespace + healthcheck +
+enabled/backend_name properties, and returns `RetrievalHit`.
 
 Scoring is Jaccard overlap on lowercased tokens so rankings are
 predictable without an embedding model.

@@ -1,7 +1,3 @@
-# GateGuard: callers providers/factory.py, tests/test_providers.py.
-# Affected API: LLMProvider generate/json_generate/healthcheck via OpenAI SDK + base_url.
-# Data schemas: none new (reuses caller json_schema / validator_model).
-# User: Implement the plan as specified, it is attached for your reference. Do NOT edit the plan file itself.
 """OpenAI-compatible chat backend (Groq, OpenRouter, etc.).
 
 Uses the ``openai`` SDK with a custom ``base_url``. Forced tool calling

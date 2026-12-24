@@ -1,4 +1,3 @@
-# GateGuard: callers service/main.py, tests/test_agent_routing.py. User: Implement the plan as specified. Do NOT edit the plan file.
 """LangGraph state machine for the journal agent.
 
 Nodes:

@@ -1,6 +1,3 @@
-# GateGuard: callers app.py analyze_entry. Affected API: classify_journal_relevance().
-# Data schemas: RelevanceVerdict. User: "simple model to check if journal message is
-# actually relevant... if they ask coding questions its kinda stealing".
 """Cheap journal-relevance gate.
 
 Blocks obvious non-journal traffic (coding / homework / general Q&A) before the

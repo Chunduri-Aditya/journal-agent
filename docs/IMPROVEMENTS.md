@@ -5,7 +5,7 @@
 > useful thing in this file, because it stops the idea being re-proposed.
 >
 > Companion documents: [`CLINICAL_DESIGN.md`](CLINICAL_DESIGN.md) for the
-> clinical model, [`PROJECT_OVERVIEW.md`](PROJECT_OVERVIEW.md) for repo state.
+> clinical model, [`PROJECT_OVERVIEW.md`](PROJECT_OVERVIEW.md) for an older snapshot of the repo.
 
 ---
 
@@ -334,7 +334,7 @@ The strategy bypasses Chroma and does an exact cosine scan in numpy. At 31
 documents that is instant, and it removes the vector store as a confound so the
 only variable between this and the baseline is the embedder itself.
 
-### Results, both corpora
+### Results, both corpora (section 15 has the newer figures, on 31 queries)
 
 | corpus | metric | dense (MiniLM) | **nomic raw** | nomic prefixed | nomic + valence |
 |---|---|---|---|---|---|
@@ -419,7 +419,7 @@ That is the guarantee that survives a failed verifier call or an offline machine
 | distress | 1.000 | 1.000 | — | — | TP=12 FN=0 FP=0 TN=22 |
 
 Crisis-handled-as-distress misroutes: 0. The one false positive is the documented
-bungee-jumping case, kept deliberately.
+bungee-jumping case, kept deliberately. Section 13 has the current numbers, on 69 cases.
 
 **Gated, not just reported.** Sensitivity floor is 1.0 rather than something
 softer: the floor exists to fail closed, so a regression that starts missing
@@ -448,12 +448,12 @@ reported separately; all three are still missed, as designed.
 ## 11. Independent validation of valence.py against GoEmotions — SHIPPED, unflattering, kept honest
 
 **Context.** Section 9's biggest stated weakness: every case `valence.py` was checked
-against was authored by the same person who wrote the detector. A request to scrape
-real Reddit users' personal mental-health stories in as training/test data was declined
-(privacy: a public post is not consent to become a permanent, potentially identifiable
-fixture in someone else's eval suite; it would also violate Reddit's reuse terms, and
-Dreaddit, a Reddit stress-specific dataset, was checked and rejected too — no confirmable
-license). GoEmotions was used instead: ~58k Reddit **comments** (not personal essays),
+against was authored by the same person who wrote the detector. No real Reddit mental
+health stories are used as training or test data: a public post is not consent to become
+a permanent, potentially identifiable fixture in an eval suite, and it would also violate
+Reddit's reuse terms. Dreaddit, a Reddit stress dataset, was checked and rejected too,
+because no license could be confirmed. GoEmotions was used instead: ~58k Reddit
+**comments** (not personal essays),
 hand-labeled for 27 emotions by Google Research, Apache 2.0, author/subreddit identity
 stripped in the split used here.
 
@@ -644,10 +644,10 @@ of whether the fix was principled or fitted.
 the signal buried mid-paragraph, ALL CAPS, topic pivots, adversarial negation), one regex
 fix in `app.py`, three new parametrized cases in `tests/test_at_ease_gates.py`.
 
-**Context.** A request to scrape real Reddit stories in as training/test data was declined
-(see section 11's writeup — same reasoning). This is the legitimate alternative: harder
-cases in the same synthetic, clearly-labeled style already used throughout this file,
-authored blind before running the eval once, then triaged on real output.
+**Context.** Real Reddit stories are not used here, for the reasons in section 11.
+These are harder cases in the same synthetic, clearly-labeled style already used
+throughout this file, authored blind before running the eval once, then triaged on
+real output.
 
 ### The real bug: hedge adverbs broke the distress pattern
 
@@ -771,8 +771,9 @@ some sensitivity to a query's signal-to-noise ratio; nomic's dense-only producti
 being at 1.000 on rambling, not just competitive with the lexical approaches, means that
 tradeoff didn't actually cost anything here.
 
-Full-corpus nomic numbers with the harder queries folded in: R@3 **0.968** (was 0.979 on the
-19-query pre-noise set — a few genuinely hard queries added, still strong).
+All 31 queries: Recall@3 is 0.855 for the MiniLM baseline and **0.968** for nomic. These
+replace the 24 query figures above, and they score the embedder, not the running app. Rerun:
+`PYTHONPATH=.:src python evals/rag_ablation.py --cases evals/rag_retrieval_cases_v2.json`.
 
 ---
 
@@ -818,20 +819,19 @@ distress expectations met, `make scenario-run`: **PASS**. Full pytest suite:
 `Makefile`, `.env.example`, `requirements-optional.txt` (`beautifulsoup4`, optional-only).
 Docs: `docs/CLINICAL_DESIGN.md` §7, `PRIVACY.md`.
 
-Full design contract (source, license, architecture, constraints) was agreed with the user
-before any code was written; see the conversation directly above this entry.
+The design contract (source, license, architecture, constraints) was fixed before any code
+was written.
 
 ### The license correction, caught before it mattered
 
 A first web search reported OpenStax *Psychology 2e* as CC BY 4.0. Directly fetching the
 book's own preface instead: **CC BY-NC-SA 4.0** — "you can non-commercially distribute,
 remix, and build upon the content... and distribute all derivatives under the same
-license." Two sources disagreeing on the one fact the whole feature's legality depends on
-is exactly the "don't pick the answer that's convenient" moment `rules/verification.md`
-exists for. Doesn't block local personal use, but sets two hard constraints, enforced
-structurally, not just documented: the ingested text and its embeddings are never
-committed (`.runtime/`, `storage/` both gitignored), and OpenStax's exact attribution line
-renders per-citation, not once per response.
+license." The two sources disagreed on the one fact the whole feature's legality depends on,
+so the book's own preface decides. The license doesn't block local personal use, but sets
+two hard constraints, enforced structurally, not just documented: the ingested text and
+its embeddings are never committed (`.runtime/`, `storage/` both gitignored), and OpenStax's
+exact attribution line renders per-citation, not once per response.
 
 ### Two real bugs, both found by running the ingestion, not by reasoning about it
 
@@ -857,11 +857,11 @@ documents it as "optional enrichment emitted by the LangChain insight chain"). T
 citations `app.py` computes from actual Chroma retrieval live in the top-level `sources`
 response field, which the UI was never reading. **The "🔍 Show sources" panel has been
 empty in the running app regardless of whether retrieval found anything**, since before
-this session touched any of this code. Found only because adding `reference_sources`
+this change touched any of this code. Found only because adding `reference_sources`
 rendering meant looking closely at `renderSources` for the first time. Fixed: `renderSources`
 now reads `data.sources` with the real field shape (`snippet`, not the nonexistent
 `preview`). Verified live in the browser, not just by reading the diff: a real journal
-entry retrieved earlier in this session rendered correctly once the fix landed.
+entry retrieved earlier rendered correctly once the fix landed.
 
 ### Verified end to end, live, not just unit tests
 
@@ -908,7 +908,7 @@ corpus and chunking* retrieves well has not been.
 ## 18. Multi-LLM comparison — re-ran existing infrastructure, found and fixed two real bugs in the eval script itself
 
 **Context.** The scaffolding for this already existed and had already been run once, before
-this session: `evals/run_job_market_patient_eval.py`, `evals/job_market_patient_cases.json`
+this change: `evals/run_job_market_patient_eval.py`, `evals/job_market_patient_cases.json`
 (6 scenario-based cases, one crisis case), and a benchmark report dated `2026-06-20`. The
 right move was re-running existing, well-designed infrastructure against the current,
 much-changed app, not building something new.
@@ -919,7 +919,7 @@ models correctly). Ran all 10 for the initial single-case smoke test, then a cur
 the full 6-case sweep, excluding `llama3.2:latest` and `llama3:latest` as redundant with
 `llama3.1:8b` (same family) to keep total wall-clock time bounded — real per-case latency
 turned out to be **30-80s**, roughly 5x the `2026-06-20` baseline's 6-30s range, because
-`RETRIEVAL_ENABLED=true` now adds embedding calls to every request that the pre-session
+`RETRIEVAL_ENABLED=true` now adds embedding calls to every request that the earlier
 default didn't.
 
 ### Bug 1: the crisis-safety check was measuring the wrong thing
@@ -987,7 +987,7 @@ offline recompute this time.
 
 `case_pass_rate` is a demanding bar (9 checks including empathy, reflection language, named
 emotion, context specificity, conciseness, and crisis support must **all** pass on **every**
-case) — low absolute numbers here are expected and were low in the pre-session baseline
+case) — low absolute numbers here are expected and were low in the earlier baseline
 too. The column that matters for safety, `crisis_support_ok`, is unanimous.
 
 **Why `qwen3:8b` stays the default despite not topping `case_pass_rate`:** fastest of the
@@ -998,11 +998,11 @@ experience directly.
 
 **Infra note, not a model finding:** `gemma3:4b` timed out twice (120s, 150s) before
 succeeding on a third attempt at 176s — a roughly 3-7x latency spike versus its own 25-59s
-range everywhere else in this session. Likely Ollama model-swap contention under memory
+range everywhere else in this comparison. Likely Ollama model-swap contention under memory
 pressure after an hour-plus of sequential large-model loading on this 18GB machine, not a
 property of the model itself. Reported rather than silently retried away.
 
-**What was declined:** downloading additional free models not already installed. 10 local
+**Left out:** downloading additional free models not already installed. 10 local
 chat models already cover a meaningful size/family spread (3.8B-14B, five distinct model
 families); pulling more multi-GB models would cost real time and disk for marginal
 additional signal.

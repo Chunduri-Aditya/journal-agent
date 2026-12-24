@@ -1,4 +1,3 @@
-# GateGuard: callers service/main.py, agent tests. User: Implement the plan as specified. Do NOT edit the plan file.
 """Langfuse / OpenTelemetry tracing hooks for agent runs.
 
 Enabled when LANGFUSE_ENABLED=true and LANGFUSE_PUBLIC_KEY / SECRET_KEY are set.

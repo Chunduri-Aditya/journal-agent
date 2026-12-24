@@ -9,11 +9,9 @@ Requires:
   - `psycopg[binary]`, `psycopg_pool`, and `pgvector` Python packages
   - ALLOW_CLOUD_VECTORSTORE=true when the DB is not localhost (same gate as Pinecone)
 
-GateGuard facts: callers vector_store/factory.py, scripts/chunk_sweep.py,
-agent/tools.py. Existing file. Schema: journal_chunks(id, entry_id, namespace,
-chunk_index, text, metadata jsonb, embedding vector(dim), created_at) and
-agent_sessions(session_id, payload jsonb, updated_at). User: Implement the plan
-as specified, it is attached for your reference. Do NOT edit the plan file itself.
+Schema: journal_chunks(id, entry_id, namespace, chunk_index, text, metadata jsonb,
+embedding vector(dim), created_at) and agent_sessions(session_id, payload jsonb,
+updated_at).
 """
 
 from __future__ import annotations

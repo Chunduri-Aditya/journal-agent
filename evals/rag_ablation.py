@@ -16,9 +16,9 @@ improvement rather than asserted as one.
 Reporting only: it never gates CI. A measurement tool that can fail a build
 invites tuning the measurement instead of the system.
 
-Run:
-    PYTHONPATH=. python evals/rag_ablation.py
-    PYTHONPATH=. python evals/rag_ablation.py --cases evals/rag_retrieval_cases.json
+Run (the nomic-embed-text arms need Ollama, --no-ollama skips them):
+    PYTHONPATH=.:src python evals/rag_ablation.py --cases evals/rag_retrieval_cases_v2.json
+    PYTHONPATH=.:src python evals/rag_ablation.py --cases evals/rag_retrieval_cases.json
 """
 
 from __future__ import annotations

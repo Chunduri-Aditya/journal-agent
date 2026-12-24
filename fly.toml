@@ -49,8 +49,6 @@ primary_region = "sjc"
   LLM_BACKEND = "openai_compatible"
   ALLOW_CLOUD_LLM = "true"
   ALLOW_CLOUD_VECTORSTORE = "true"
-  # GateGuard: callers fly deploy. Affected API: Groq role model env defaults.
-  # Data schemas: none. User: Groq org limits (8K TPM).
   OPENAI_COMPATIBLE_BASE_URL = "https://api.groq.com/openai/v1"
   OPENAI_COMPATIBLE_GENERATOR_MODEL = "openai/gpt-oss-20b"
   OPENAI_COMPATIBLE_FALLBACK_MODEL = "openai/gpt-oss-120b"

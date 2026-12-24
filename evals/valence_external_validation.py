@@ -17,11 +17,10 @@ was fixed BEFORE running the script once, and is not iterated against the score.
 
 Why GoEmotions and not a mental-health-specific corpus
 --------------------------------------------------------
-A user explicitly asked for real Reddit stories to be scraped in as training
-and test data. That request was declined: personal mental-health disclosures
-becoming permanent, potentially identifiable fixtures in a public eval suite is
-a real privacy and dignity problem regardless of the source post being public,
-and it would also violate Reddit's terms on bulk reuse for training. Dreaddit
+No real Reddit mental health stories are used as training or test data. Turning
+personal disclosures into permanent, potentially identifiable fixtures in a
+public eval suite is a real privacy and dignity problem, even when the source
+post is public. It would also violate Reddit's terms on bulk reuse. Dreaddit
 (a Reddit stress dataset) was considered and rejected too -- its access terms
 could not be confirmed to carry any real license, and its content is longer,
 more personal stress narratives, a meaningfully different risk profile.
@@ -39,7 +38,7 @@ gitignored, same treatment as every other third-party or generated artifact
 here). This script downloads it on first run if missing.
 
 Run:
-    PYTHONPATH=. python evals/valence_external_validation.py
+    PYTHONPATH=.:src python evals/valence_external_validation.py
 """
 
 from __future__ import annotations

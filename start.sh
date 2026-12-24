@@ -3,8 +3,6 @@
 # Journal Agent — one-shot launcher
 #
 # Usage:
-# GateGuard: callers user shell. Affected API: Flask lab URL port (5050 vs AirPlay 5000).
-# Data schemas: none. User: "@terminals/4.txt:79-114"
 #   ./start.sh                 core install, start Flask on http://127.0.0.1:5050
 #   ./start.sh --service       install service deps, start FastAPI on http://127.0.0.1:8080
 #   ./start.sh --full          also install optional deps (Chroma, Pinecone, Whisper)

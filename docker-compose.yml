@@ -1,6 +1,4 @@
 # Local Journal Agent (Agentic RAG) stack: Postgres+pgvector + FastAPI service
-# GateGuard: callers docker compose up. Affected API: host Ollama via OLLAMA_BASE_URL.
-# Data schemas: none. User: Implement the plan as specified. Do NOT edit the plan file.
 services:
   db:
     image: pgvector/pgvector:pg16

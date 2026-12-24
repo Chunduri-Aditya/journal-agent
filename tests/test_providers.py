@@ -1,6 +1,3 @@
-# GateGuard: callers pytest. Affected API: provider gate + openai_compatible tests.
-# Data schemas: none. User: Implement the plan as specified, it is attached for
-# your reference. Do NOT edit the plan file itself.
 """
 Provider factory gate tests.
 
@@ -170,8 +167,6 @@ class TestResolveRoleModels:
         assert roles.fallback == cfg.openai_compatible_fallback_model
 
     def test_openai_compatible_default_stack_splits_sizes(self, monkeypatch):
-        # GateGuard: callers pytest. Affected API: default Groq role split.
-        # Data schemas: RoleModels. User: Groq org limits (8K TPM).
         monkeypatch.setenv("LLM_BACKEND", "openai_compatible")
         monkeypatch.setenv("ALLOW_CLOUD_LLM", "true")
         monkeypatch.setenv("OPENAI_COMPATIBLE_BASE_URL", "https://api.groq.com/openai/v1")
@@ -349,8 +344,6 @@ class TestOpenAICompatibleProvider:
                 )
 
     def test_json_generate_recovers_failed_generation(self, valid_analysis_json):
-        # GateGuard: callers pytest. Affected API: json_generate recovery.
-        # Data schemas: AnalysisOutput. User: terminal Groq 401 / draft fail.
         from src.providers.openai_compatible_provider import OpenAICompatibleProvider
 
         class FakeAPIError(Exception):

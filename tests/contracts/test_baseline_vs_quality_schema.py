@@ -10,9 +10,8 @@ These tests pin the weakness contract so that regression is loud.
 
 Today the baseline knobs live inline inside ``app._run_baseline`` as
 constants (WEAKER_SYSTEM_PROMPT, temperature, max_retries). When those
-are hoisted to ``config.py`` or a dataclass (see upgrade 06 risks and
-upgrade 07 cleanup), the source-inspection approach here should be
-replaced with direct attribute assertions.
+are hoisted to ``config.py`` or a dataclass, the source-inspection
+approach here should be replaced with direct attribute assertions.
 
 These tests must run without Ollama: we only inspect source / imports,
 we do not call the pipeline.

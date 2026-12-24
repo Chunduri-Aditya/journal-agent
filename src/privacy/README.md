@@ -15,5 +15,4 @@ Boundary to preserve:
 If runtime behavior changes:
 
 1. Update this README.
-2. Update `docs/upgrades/07-cleanup.md`.
-3. Add or update tests that pin the chosen redaction boundary.
+2. Add or update tests that pin the chosen redaction boundary.

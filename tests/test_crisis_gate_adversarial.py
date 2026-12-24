@@ -282,7 +282,7 @@ class TestFrontendRendersCrisisOutput:
     (insightBox.innerHTML = ""; insightBox.appendChild(cards)) whenever
     data.analysis is present -- which it always is in quality mode. If
     renderAnalysisCards() does not read support_message/crisis_support/
-    reframe/journaling_feedback, none of this session's safety or coaching
+    reframe/journaling_feedback, none of the safety or coaching
     work ever reaches the user, regardless of whether the Python gate fires
     correctly.
 

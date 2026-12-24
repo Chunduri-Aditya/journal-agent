@@ -1,7 +1,3 @@
-# GateGuard: callers app.py, service/main.py, agent/graph.py, tests/test_providers.py.
-# Affected API: get_llm_provider(cfg, strict=) now supports openai_compatible.
-# Data schemas: none.
-# User: Implement the plan as specified, it is attached for your reference. Do NOT edit the plan file itself.
 from __future__ import annotations
 
 import logging

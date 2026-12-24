@@ -1,4 +1,3 @@
-# GateGuard fact: callers agent/respond.py. User: Implement the plan as specified. Do NOT edit the plan file.
 """Harsh tone detection for assistant-authored responses.
 
 Blame, dismissal, and clinical labelling are the three failure modes that turn

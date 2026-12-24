@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-# GateGuard: callers: operator shell / manual smoke.
-# No existing scripts/smoke_service.py (only scripts/live_agent_eval.py for deployed RAG).
-# No data files. JSON: {session_id, message} -> AgentInvokeResponse.
-# User: "use the suitable to test this project and make sure everything is connected correctly"
 """Smoke-test a running Journal Agent service.
 
   JOURNAL_AGENT_URL=http://127.0.0.1:8080 python scripts/smoke_service.py

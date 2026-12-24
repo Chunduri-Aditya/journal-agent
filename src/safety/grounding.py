@@ -1,4 +1,3 @@
-# GateGuard fact: callers agent/respond.py. User: Implement the plan as specified. Do NOT edit the plan file.
 """Grounding checks for free-text agent answers.
 
 Removes quoted phrases not found in the allowed evidence (user message +

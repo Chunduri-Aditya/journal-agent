@@ -34,8 +34,6 @@ export LLM_BACKEND=openai_compatible
 export ALLOW_CLOUD_LLM=true
 export OPENAI_COMPATIBLE_BASE_URL=https://api.groq.com/openai/v1
 export OPENAI_COMPATIBLE_API_KEY=gsk-...
-# GateGuard: callers operators. Affected API: local Groq smoke env.
-# Data schemas: none. User: Groq org limits (8K TPM).
 export OPENAI_COMPATIBLE_GENERATOR_MODEL=openai/gpt-oss-20b
 export OPENAI_COMPATIBLE_FALLBACK_MODEL=openai/gpt-oss-120b
 export OPENAI_COMPATIBLE_VERIFIER_MODEL=openai/gpt-oss-20b
@@ -126,4 +124,3 @@ To return to Groq: `fly secrets unset ANTHROPIC_API_KEY` (if set) and `fly secre
 
 - [JOURNAL_AGENT.md](JOURNAL_AGENT.md) — product surface and evidence map
 - [PRIVACY.md](../PRIVACY.md) — cloud gates
-- Upgrade 08 — Anthropic provider design

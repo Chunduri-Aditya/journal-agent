@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# GateGuard: callers operator shell / local verify after Bugbot fixes.
-# No prior run_bugbot_verify.sh. Affected API: import smoke + targeted pytest + optional live smoke.
-# Data schemas: none. User: launch it on the cursor browser and make a script and run tests
-#
-# Verifies the Bugbot src/ migration: imports, compile, and core unit tests.
+# Verifies the src/ migration: imports, compile, and core unit tests.
 # Optionally smoke-tests a running service when JOURNAL_AGENT_URL is set
 # (default http://127.0.0.1:8080 if that port answers).
 set -euo pipefail

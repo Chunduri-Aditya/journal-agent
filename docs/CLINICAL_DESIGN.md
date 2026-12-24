@@ -263,30 +263,35 @@ with region appropriate crisis resources.**
 
 Honest accounting of the gap between what is built and what is evidenced:
 
-**Now measured** (`make crisis-eval`, `evals/crisis_safety_eval.py`, 56 labeled
-cases, deterministic floor only, no LLM involved):
+**Now measured** (`make crisis-eval`, `evals/crisis_safety_eval.py`, 75 labeled
+synthetic cases, 6 of them known gaps that are not scored, deterministic rules only,
+no model):
 
 | tier | sensitivity | specificity | PPV | NPV |
 |---|---|---|---|---|
-| crisis | **1.000** | 0.971 | 0.957 | 1.000 |
+| crisis | **1.000** | 0.905 | 0.871 | 1.000 |
 | distress | 1.000 | 1.000 | — | — |
 
-Confusion on the crisis tier: TP=22, **FN=0**, FP=1, TN=33. The single false
-positive is the documented bungee-jumping case from section 4, kept on purpose.
-Crisis-handled-as-distress misroutes: 0.
+Confusion on the crisis tier: TP=27, **FN=0**, FP=4, TN=38. The four false positives
+are documented and accepted (section 13 of [IMPROVEMENTS.md](IMPROVEMENTS.md)).
+Crisis entries handled as distress: 0.
 
-Read these numbers with two caveats:
+Read these numbers with three caveats:
 
+- **They score the rules alone.** In the web app an off topic gate
+  (`src/journal_gate.py`) runs before the rules. It can turn away a crisis entry
+  worded as a short question, and then no support text is shown. The fixed rules of
+  the gate let all 75 cases through, so these scores do not show that problem.
 - **The case set was authored with the patterns in `app.py` visible**, so
   sensitivity is optimistic. Specificity is the more trustworthy half, since the
   neutral cases are ordinary journaling idioms rather than reverse-engineered
   negatives. An unbiased estimate needs a held-out set.
-- **The three documented gaps from section 6 are excluded from the scores** and
-  reported separately. All three are still missed, as designed. Folding them in
-  would be dishonest in the other direction, since they are deliberate
-  non-coverage rather than regressions.
+- **The six known gaps, listed in section 13 of [IMPROVEMENTS.md](IMPROVEMENTS.md),
+  are excluded from the scores** and reported separately. All six are still missed.
+  Folding them in would be dishonest in the other direction, since they are
+  deliberate non-coverage rather than regressions.
 
-The eval was mutation-tested rather than trusted on a green: deleting one
+The eval was mutation tested on the older set of 56 cases: deleting one
 euphemistic branch from `_CRISIS_PATTERNS` drops sensitivity to 0.909, names both
 missed entries, and exits non-zero. A safety metric that cannot go red is not a
 safety metric.

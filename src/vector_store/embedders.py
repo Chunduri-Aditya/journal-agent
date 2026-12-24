@@ -11,11 +11,6 @@ store) needs raw vectors. This module is the shared surface:
 
 Dimensions must match the pgvector column / HNSW index. Changing backend or
 model against an existing store requires re-ingestion.
-
-GateGuard facts: callers are vector_store/factory.py, scripts/chunk_sweep.py,
-tests/test_embedders.py. Existing file (not new). No data files. User instruction:
-Implement the plan as specified, it is attached for your reference. Do NOT edit
-the plan file itself.
 """
 
 from __future__ import annotations

@@ -1,5 +1,3 @@
-# GateGuard: callers pytest. Affected API: health + production API-key gate.
-# Data schemas: none. User: Implement the plan as specified. Do NOT edit the plan file.
 from __future__ import annotations
 
 import os

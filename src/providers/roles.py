@@ -1,7 +1,3 @@
-# GateGuard: callers agent/respond.py, agent/intent.py, app.py, tests.
-# Affected API: resolve_role_models(cfg) -> RoleModels; is_cloud_llm_active(cfg).
-# Data schemas: RoleModels dataclass (generator, verifier, prompt, fallback).
-# User: Implement the plan as specified, it is attached for your reference. Do NOT edit the plan file itself.
 """Resolve generator / verifier / prompt / fallback model IDs per LLM backend."""
 
 from __future__ import annotations
@@ -40,8 +36,6 @@ def resolve_role_models(cfg: Any) -> RoleModels:
         )
 
     if backend == "openai_compatible" and gate:
-        # GateGuard: callers app/agent/tests. Affected API: RoleModels for Groq.
-        # Data schemas: RoleModels. User: Groq org limits (8K TPM chat).
         # Draft/verify/prompts on 20B; escalate revise to 120B only when needed.
         gen = getattr(
             cfg, "openai_compatible_generator_model", "openai/gpt-oss-20b"

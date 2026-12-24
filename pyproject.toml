@@ -11,8 +11,6 @@
 #                  boundaries where "log and degrade" is the intended behavior,
 #                  so each needs a per-site decision, not a blanket rewrite
 #   DTZ003 / S110 / TRY004 / SIM (13) — small, low-risk, fold into the same pass
-#
-# See SKILLS_TOOLING_AUDIT_2026-09-10.md in the projects folder for status.
 
 [tool.ruff]
 line-length = 100

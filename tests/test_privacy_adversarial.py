@@ -1,5 +1,5 @@
 """Adversarial regression tests for privacy/exfiltration claims made in
-PRIVACY.md and this session's PRIVACY_MODE=strict redaction work.
+PRIVACY.md and the PRIVACY_MODE=strict redaction work.
 
 Same two-kind structure as test_crisis_gate_adversarial.py: real regressions
 (no xfail) for defenses that DO hold today, and xfail(strict=True) tests that

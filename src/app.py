@@ -51,7 +51,7 @@ except ImportError as e:
     DRAFT_JSON_SCHEMA = None  # type: ignore[assignment]
     VERIFIER_JSON_SCHEMA = None  # type: ignore[assignment]
 
-# ── LLM provider (Upgrade 08) ─────────────────────────────────────────────────
+# ── LLM provider ──────────────────────────────────────────────────────────────
 # get_llm_provider applies the ALLOW_CLOUD_LLM gate: if the gate is closed or
 # the key is absent the factory silently falls back to OllamaProvider and logs
 # the reason. Default runtime is always local/Ollama; cloud is strictly opt-in.
@@ -374,7 +374,7 @@ def analyze_entry():
     if not _provider.healthcheck():
         return jsonify({"error": "Your journal is here, but the reflection service isn't responding right now. Your writing is safe."}), 503
 
-    # GateGuard: relevance check before burning generator/verifier/fallback TPM.
+    # Relevance check before spending generator/verifier/fallback tokens.
     if getattr(cfg, "journal_relevance_gate", True):
         # Heuristics always; LLM only on cloud path (prompt-role / 20B).
         from .providers.roles import is_cloud_llm_active

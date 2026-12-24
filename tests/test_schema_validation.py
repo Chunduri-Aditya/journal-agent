@@ -1,7 +1,7 @@
 """
 AnalysisOutput and VerifierVerdict edge-case tests.
 
-These pin the post-parse validation contract for upgrade 06a:
+These pin the post-parse validation contract:
 - No silent empty outputs.
 - No unknown fields slip through.
 - Bounds on confidence / groundedness_score are enforced.

@@ -1,4 +1,3 @@
-# GateGuard fact: callers agent/graph.py. User: Implement the plan as specified. Do NOT edit the plan file.
 """LLM intent classification for agent routing.
 
 Uses provider.json_generate with a small schema. Falls back to regex route_intent

@@ -18,5 +18,5 @@ Intended workflow:
 Guidance:
 
 - Treat generated JSON / JSONL files here as derived artifacts unless a file explicitly says otherwise.
-- If this folder becomes part of the runtime path later, update both this README and `docs/upgrades/07-cleanup.md`.
+- If this folder becomes part of the runtime path later, update this README.
 - If a file here is no longer used by any tool or doc, either wire it in, test it, or delete it.

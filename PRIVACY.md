@@ -1,14 +1,16 @@
 # Privacy and the trust boundary
 
 This project turns journal history into a locally stored RAG index. The design
-goal: **no journal content leaves the machine** unless you explicitly open a
-cloud gate. This document states what that guarantees, and what it does not.
+goal: **send no journal content to another host** unless you open a cloud gate.
+This document states how far that holds, and where it does not.
 
 ## Trust boundary
 
-The trust boundary is **local disk**. Journal text, its embeddings, and the
-vector index all live on the machine running the app. Nothing about an entry is
-transmitted off-host under the default and recommended configuration.
+The trust boundary is **local disk**. With the settings in `.env.example`, journal
+text, its embeddings and the index are stored on local disk, and the model calls go
+to Ollama on this machine. Other settings send entry text to hosted services. The
+Fly.io configuration in this repo (`fly.toml`) does: it sets a hosted chat model and
+hosted embeddings.
 
 ## Data flow (default config)
 
@@ -31,7 +33,7 @@ not enough on its own.
 | Layer | Default | Content leaves host? | Gate |
 |---|---|---|---|
 | Vector DB | Chroma, `./storage/chroma`, telemetry off | No | `VECTOR_BACKEND=chroma`, `ALLOW_CLOUD_VECTORSTORE=false` |
-| Embeddings | Chroma built-in ONNX MiniLM, on-CPU | No | none needed (local by construction) |
+| Embeddings | Chroma built-in ONNX MiniLM, or `nomic-embed-text` through Ollama | No | `EMBEDDING_BACKEND=default` or `ollama` |
 | LLM inference | Ollama `localhost:11434` | No | `LLM_BACKEND=ollama`, `ALLOW_CLOUD_LLM=false` |
 | Transcription | local Whisper | No | optional dependency, runs on-host |
 
@@ -44,6 +46,17 @@ Cloud paths exist but are gated shut by default:
   **and** `ALLOW_CLOUD_LLM=true`. The Anthropic client is never constructed and
   `ANTHROPIC_API_KEY` is never read into memory while the gate is closed
   (`providers/factory.py`). If enabled, raw entry text is sent to Anthropic.
+- **OpenAI compatible hosts** (cloud LLM, for example Groq): requires
+  `LLM_BACKEND=openai_compatible` **and** `ALLOW_CLOUD_LLM=true`. If enabled, raw
+  entry text is sent to that host.
+- **OpenAI embeddings** (used with pgvector): requires `EMBEDDING_BACKEND=openai`
+  **and** `ALLOW_CLOUD_VECTORSTORE=true`. If enabled, raw entry text is sent to
+  OpenAI.
+- **Postgres on another host** (pgvector): requires `ALLOW_CLOUD_VECTORSTORE=true`.
+  If enabled, entry vectors and text are stored there.
+- **Langfuse** (tracing in the service): requires `LANGFUSE_ENABLED=true` and its
+  keys. If enabled, trace data is sent to the Langfuse host. The `text`, `context`
+  and `pending_write` fields are replaced first, unless `TRACE_INCLUDE_TEXT=true`. Your message to the agent (`query`) and the short previews of stored entries (`preview`) are not replaced, so journal text can still leave the machine.
 
 ## At rest
 
@@ -58,10 +71,11 @@ Cloud paths exist but are gated shut by default:
 
 ## What "private" guarantees — and what it does not
 
-Guarantees (default config):
+With the settings in `.env.example` the app is designed to:
 
-- No journal entry text, embedding, or derived insight is transmitted off-host.
-- No third-party telemetry from the vector store (`anonymized_telemetry=False`).
+- Send entry text only to Ollama on this machine. The Fly.io configuration in this
+  repo uses hosted models, and there the text leaves the machine.
+- Send no third-party telemetry from the vector store (`anonymized_telemetry=False`).
 
 Does **not** guarantee:
 
@@ -72,13 +86,11 @@ Does **not** guarantee:
   once from a public CDN. Pre-cache them for a fully air-gapped run. These are
   model weights inbound, never journal data outbound.
 
-## The reference corpus is the one exception to "zero outbound calls"
+## The reference corpus and other calls to outside hosts
 
 `scripts/ingest_reference_corpus.py` (a manual, one-time admin script, not part
 of the running app's request path) fetches OpenStax *Psychology 2e* pages from
-`openstax.org` over HTTPS. This is the only thing in this repository that talks
-to a host other than Ollama at `localhost:11434`, and it is worth being exact
-about rather than folding into the "no external calls" claim above:
+`openstax.org` over HTTPS:
 
 - **Inbound only.** The script downloads public textbook pages; it never sends
   journal content, entries, or anything else about the user to `openstax.org`.
@@ -90,6 +102,11 @@ about rather than folding into the "no external calls" claim above:
   network, and that directory, like the resulting Chroma collection, is never
   committed (see `docs/CLINICAL_DESIGN.md` §7 for the license terms this
   enforces).
+
+Other parts of this repository can also reach other hosts. The web page loads a font
+from Google. The hosted model, embedding, database, Pinecone and Langfuse paths send
+data when you turn them on. One eval (`evals/valence_external_validation.py`)
+downloads a public dataset.
 
 ## How to verify
 

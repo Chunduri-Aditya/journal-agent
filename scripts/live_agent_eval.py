@@ -1,7 +1,4 @@
 #!/usr/bin/env python3
-# GateGuard: callers .github/workflows/journal-agent-ci.yml live-eval job.
-# Existing script. Affected API: POST /v1/ingest and /v1/agent/invoke with X-API-Key.
-# Data schemas: none. User: Implement the plan as specified. Do NOT edit the plan file.
 """Smoke eval against a live Journal Agent deployment.
 
 Reports a toy retrieval precision and a prompt-injection ASR.

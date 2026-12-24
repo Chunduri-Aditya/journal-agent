@@ -1,4 +1,3 @@
-# GateGuard fact: callers agent/respond.py, agent/graph.py, app.py. User: Implement the plan as specified. Do NOT edit the plan file.
 """Crisis detection and support messaging.
 
 Deterministic floor beneath the verifier's judgment. Reflexive, first-person
