@@ -108,3 +108,7 @@ MIT — see [LICENSE](LICENSE).
 ## History
 
 On my resume this project is called AI Health Journal. This repo starts with one import commit, so the older steps are not in its history.
+
+## How this was built
+
+Built with AI coding agents as a supporting tool. The architecture, the thinking and the planning are mine.
